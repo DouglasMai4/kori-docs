@@ -111,6 +111,40 @@ Each response's `description` is filled in from the standard text for its status
 
 If `Responses` is empty, the operation gets a single `default` response with no schema valid, but you'll almost always want to list the real status codes.
 
+## Shared responses
+
+Some responses belong to a group of routes rather than to one route: every authenticated route can return `401`, every route can fail with `500`. Declare them once instead of repeating them in each `RouteConfig`.
+
+`spec.Responses` returns a `kori.Option`. Attach it to a router with [`kori.With`](/core-concepts/groups#default-options), next to the middleware that produces those responses:
+
+```go
+authed := kori.With(api,
+    kori.Use(authMiddleware),
+    spec.Responses(map[int]any{401: kori.HTTPError{}}),
+)
+
+kori.GET(authed, "/me", me, spec.Route(kopenapi.RouteConfig{
+    Summary:   "Current user",
+    Responses: map[int]any{200: User{}}, // documented with 200 and 401
+}))
+```
+
+`SetDefaultResponses` does the same for every documented route in the spec:
+
+```go
+spec.SetDefaultResponses(map[int]any{500: kori.HTTPError{}})
+```
+
+When the same status code is declared more than once, the most specific declaration wins:
+
+1. `SetDefaultResponses`, for the whole spec
+2. `spec.Responses`, for a router and the groups inside it
+3. `RouteConfig.Responses`, for the route
+
+Defaults only extend routes that are documented. A route without `spec.Route` stays out of the spec, even on a router with `spec.Responses`.
+
+To wrap every response in a common shape, such as `{ "success": true, "data": ... }`, see [Response Envelopes](/openapi/envelopes).
+
 ## Operation IDs
 
 `OperationID` must be unique across the spec; tools use it to name generated client methods. Leave it empty and the module derives one from the method and path:

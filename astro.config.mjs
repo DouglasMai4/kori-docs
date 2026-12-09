@@ -114,6 +114,7 @@ export default defineConfig({
           'openapi/routes',
           'openapi/schemas',
           'openapi/security',
+          'openapi/envelopes',
         ]),
         group('Reference', 'Referência', ['reference/kori', 'reference/openapi']),
       ],

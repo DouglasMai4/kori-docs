@@ -89,6 +89,33 @@ GET  /api/admin/stats     → authMiddleware + adminOnlyMiddleware
 DELETE /api/admin/users/{id} → authMiddleware + adminOnlyMiddleware
 ```
 
+## Options padrão
+
+`kori.With` retorna um router que aplica [options](/pt-br/core-concepts/options) a toda rota registrada nele. Ele mantém o prefixo do router que envolve, então adiciona comportamento sem adicionar um segmento ao caminho:
+
+```go
+func With(r chi.Router, opts ...Option) *kori.Router
+```
+
+```go
+api    := kori.Group(r, "/api")
+authed := kori.With(api, kori.Use(authMiddleware))
+
+kori.GET(api, "/health", healthCheck)  // GET /api/health, público
+kori.GET(authed, "/me", me)            // GET /api/me, authMiddleware se aplica
+```
+
+As options do grupo rodam primeiro e as options da própria rota rodam depois, então uma rota sempre pode sobrescrever um padrão. Grupos criados dentro de `authed` herdam suas options, e chamar `With` de novo adiciona a elas sem alterar o pai:
+
+```go
+admin := kori.With(authed, kori.Use(adminOnlyMiddleware))
+
+kori.GET(admin, "/stats", statsHandler) // authMiddleware + adminOnlyMiddleware
+kori.GET(authed, "/todos", listTodos)   // só authMiddleware
+```
+
+Como qualquer option pode ser um padrão, `With` também carrega metadados de rota. O módulo [`openapi`](/pt-br/openapi/routes#respostas-compartilhadas) usa isso para documentar um 401 em toda rota autenticada, declarado uma única vez ao lado do middleware que o produz.
+
 ## Middleware por rota
 
 Middlewares também podem ser anexados a rotas individuais com `kori.Use`. Veja [Middleware](/pt-br/core-concepts/middleware) para mais detalhes.

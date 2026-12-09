@@ -81,6 +81,26 @@ kori.GET(api, "/projects", listProjects,
 
 `NoSecurity` and `Security` describe the operation in the spec; pair them with the matching middleware so the documentation and the enforcement agree.
 
+## Group security
+
+`spec.Security` returns a `kori.Option` that sets the requirement for every route on a router. Combined with [`kori.With`](/core-concepts/groups#default-options), the middleware that enforces auth and the documentation that describes it are declared together, once:
+
+```go
+authed := kori.With(api,
+    kori.Use(bearerAuth),
+    spec.Security(kopenapi.Require("bearer")),
+    spec.Responses(map[int]any{401: kori.HTTPError{}}),
+)
+
+kori.GET(authed, "/projects/{id}", getProject(store), spec.Route(kopenapi.RouteConfig{
+    Summary:   "Get project by ID",
+    Params:    ProjectIDParams{},
+    Responses: map[int]any{200: Project{}, 404: kori.HTTPError{}},
+}))
+```
+
+This is the alternative to `SetGlobalSecurity` when only part of the API is protected: public routes stay on `api` and need no `NoSecurity`. `RouteConfig.Security` and `NoSecurity` still take precedence over the group.
+
 ## Full example
 
 A Projects API with a global bearer default, one public endpoint, and a per-route API-key override:

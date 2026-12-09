@@ -89,6 +89,33 @@ GET  /api/admin/stats     → authMiddleware + adminOnlyMiddleware
 DELETE /api/admin/users/{id} → authMiddleware + adminOnlyMiddleware
 ```
 
+## Default options
+
+`kori.With` returns a router that applies [options](/core-concepts/options) to every route registered on it. It keeps the prefix of the router it wraps, so it adds behavior without adding a path segment:
+
+```go
+func With(r chi.Router, opts ...Option) *kori.Router
+```
+
+```go
+api    := kori.Group(r, "/api")
+authed := kori.With(api, kori.Use(authMiddleware))
+
+kori.GET(api, "/health", healthCheck)  // GET /api/health, public
+kori.GET(authed, "/me", me)            // GET /api/me, authMiddleware applies
+```
+
+The group's options run first and the route's own options run after them, so a route can always override a default. Groups created inside `authed` inherit its options, and calling `With` again adds to them without changing the parent:
+
+```go
+admin := kori.With(authed, kori.Use(adminOnlyMiddleware))
+
+kori.GET(admin, "/stats", statsHandler) // authMiddleware + adminOnlyMiddleware
+kori.GET(authed, "/todos", listTodos)   // authMiddleware only
+```
+
+Because any option can be a default, `With` also carries route metadata. The [`openapi`](/openapi/routes#shared-responses) module uses it to document a 401 on every authenticated route, declared once next to the middleware that produces it.
+
 ## Per-route middleware
 
 Middleware can also be attached to individual routes using `kori.Use`. See [Middleware](/core-concepts/middleware) for details.

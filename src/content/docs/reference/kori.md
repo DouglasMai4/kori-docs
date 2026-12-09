@@ -46,16 +46,29 @@ kori.GET(users, "/", listUsers)
 kori.GET(users, "/{id}", getUser)
 ```
 
+### With
+
+```go
+func With(r chi.Router, opts ...Option) *Router
+```
+
+Returns a router with the same prefix as `r` that applies `opts` to every route registered on it, before the route's own options. Options of `r` are inherited, and groups created from the result inherit them too.
+
+```go
+authed := kori.With(r, kori.Use(authMiddleware))
+kori.GET(authed, "/me", me)
+```
+
 ### Router
 
 ```go
 type Router struct {
     chi.Router
-    // unexported prefix
+    // unexported prefix and default options
 }
 ```
 
-Returned by `Group`. It embeds `chi.Router`, so every Chi method (`Use`, `With`, `Get`, `Mount`…) is available.
+Returned by `Group` and `With`. It embeds `chi.Router`, so every Chi method (`Use`, `With`, `Get`, `Mount`…) is available. The `With` method is Chi's and adds inline middleware; the `kori.With` function adds options.
 
 ### Use
 
@@ -106,6 +119,13 @@ type RouteInfo struct {
 ```
 
 The route being registered, as seen by an `Option`. `Pattern` includes the group prefix.
+
+```go
+func (ri *RouteInfo) Set(key, val any)
+func (ri *RouteInfo) Value(key any) any
+```
+
+Store and read values shared between options during registration, such as group defaults read by a route option. `Value` returns `nil` for unknown keys. Use an unexported key type, as with `context`.
 
 ## Binding
 

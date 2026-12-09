@@ -115,3 +115,44 @@ kori.POST(r, "/users", createUser,
 ```
 
 `kori.Use` anexa middleware à rota; `LogRoute` a registra em log. Nenhuma das duas options sabe da existência da outra.
+
+## Options para um router inteiro
+
+Passe options para `kori.With` e toda rota registrada no router retornado as recebe, antes das suas próprias options. Veja [Grupos](/pt-br/core-concepts/groups#options-padrão).
+
+```go
+authed := kori.With(r, kori.Use(authMiddleware), LogRoute(logger))
+
+kori.GET(authed, "/me", me)           // as duas options se aplicam
+kori.GET(authed, "/users", listUsers) // as duas options se aplicam
+```
+
+## Compartilhando dados entre options
+
+Options que rodam antes podem deixar dados para options que rodam depois. `RouteInfo.Set` guarda um valor sob uma chave e `RouteInfo.Value` o lê de volta, `nil` quando nada foi definido. Como nas chaves de `context`, use um tipo não exportado como chave para que pacotes nunca colidam:
+
+```go
+func (ri *RouteInfo) Set(key, val any)
+func (ri *RouteInfo) Value(key any) any
+```
+
+É assim que um padrão de grupo chega a uma option de rota. Uma tag definida no router é lida por toda option de rota que a consulta:
+
+```go
+type tagKey struct{}
+
+func Tag(name string) kori.Option {
+    return func(ri *kori.RouteInfo) { ri.Set(tagKey{}, name) }
+}
+
+func LogRoute(logger *slog.Logger) kori.Option {
+    return func(ri *kori.RouteInfo) {
+        logger.Info("route registered", "pattern", ri.Pattern, "tag", ri.Value(tagKey{}))
+    }
+}
+
+billing := kori.With(r, Tag("billing"))
+kori.GET(billing, "/invoices", listInvoices, LogRoute(logger)) // tag=billing
+```
+
+Os valores existem só enquanto a rota está sendo registrada; eles não ficam visíveis para os handlers em tempo de requisição.

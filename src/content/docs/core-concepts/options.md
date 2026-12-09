@@ -115,3 +115,44 @@ kori.POST(r, "/users", createUser,
 ```
 
 `kori.Use` attaches middleware to the route; `LogRoute` records it. Neither option is aware of the other.
+
+## Options for a whole router
+
+Pass options to `kori.With` and every route registered on the returned router receives them, before its own options. See [Groups](/core-concepts/groups#default-options).
+
+```go
+authed := kori.With(r, kori.Use(authMiddleware), LogRoute(logger))
+
+kori.GET(authed, "/me", me)           // both options apply
+kori.GET(authed, "/users", listUsers) // both options apply
+```
+
+## Sharing data between options
+
+Options that run earlier can leave data for options that run later. `RouteInfo.Set` stores a value under a key and `RouteInfo.Value` reads it back, `nil` when nothing was set. As with `context` keys, use an unexported type for the key so packages never collide:
+
+```go
+func (ri *RouteInfo) Set(key, val any)
+func (ri *RouteInfo) Value(key any) any
+```
+
+This is how a group default reaches a route option. A tag set on the router is picked up by every route option that reads it:
+
+```go
+type tagKey struct{}
+
+func Tag(name string) kori.Option {
+    return func(ri *kori.RouteInfo) { ri.Set(tagKey{}, name) }
+}
+
+func LogRoute(logger *slog.Logger) kori.Option {
+    return func(ri *kori.RouteInfo) {
+        logger.Info("route registered", "pattern", ri.Pattern, "tag", ri.Value(tagKey{}))
+    }
+}
+
+billing := kori.With(r, Tag("billing"))
+kori.GET(billing, "/invoices", listInvoices, LogRoute(logger)) // tag=billing
+```
+
+Values live only while the route is being registered; they are not visible to handlers at request time.

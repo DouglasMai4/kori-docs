@@ -111,6 +111,40 @@ A `description` de cada resposta é preenchida a partir do texto padrão do seu 
 
 Se `Responses` estiver vazio, a operação recebe uma única resposta `default` sem schema válida, mas você quase sempre vai querer listar os códigos de status reais.
 
+## Respostas compartilhadas
+
+Algumas respostas pertencem a um grupo de rotas, e não a uma rota só: toda rota autenticada pode retornar `401`, toda rota pode falhar com `500`. Declare-as uma vez em vez de repeti-las em cada `RouteConfig`.
+
+`spec.Responses` retorna uma `kori.Option`. Anexe-a a um router com [`kori.With`](/pt-br/core-concepts/groups#options-padrão), ao lado do middleware que produz essas respostas:
+
+```go
+authed := kori.With(api,
+    kori.Use(authMiddleware),
+    spec.Responses(map[int]any{401: kori.HTTPError{}}),
+)
+
+kori.GET(authed, "/me", me, spec.Route(kopenapi.RouteConfig{
+    Summary:   "Current user",
+    Responses: map[int]any{200: User{}}, // documentada com 200 e 401
+}))
+```
+
+`SetDefaultResponses` faz o mesmo para toda rota documentada na especificação:
+
+```go
+spec.SetDefaultResponses(map[int]any{500: kori.HTTPError{}})
+```
+
+Quando o mesmo código de status é declarado mais de uma vez, vence a declaração mais específica:
+
+1. `SetDefaultResponses`, para a especificação inteira
+2. `spec.Responses`, para um router e os grupos dentro dele
+3. `RouteConfig.Responses`, para a rota
+
+Os padrões só estendem rotas documentadas. Uma rota sem `spec.Route` continua fora da especificação, mesmo em um router com `spec.Responses`.
+
+Para envolver toda resposta em um formato comum, como `{ "success": true, "data": ... }`, veja [Envelopes de Resposta](/pt-br/openapi/envelopes).
+
 ## IDs de operação
 
 `OperationID` precisa ser único em toda a especificação; ferramentas o usam para nomear os métodos de cliente gerados. Deixe-o vazio e o módulo deriva um a partir do método e do caminho:

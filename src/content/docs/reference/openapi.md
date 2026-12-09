@@ -86,6 +86,37 @@ type RouteConfig struct {
 | `Security` | Overrides the global security for this route. |
 | `NoSecurity` | Marks the route as public even when global security is set. |
 
+### Defaults and envelopes
+
+```go
+func (s *Spec) Responses(m map[int]any) kori.Option
+func (s *Spec) Security(reqs ...SecurityRequirement) kori.Option
+func (s *Spec) SetDefaultResponses(m map[int]any)
+
+func (s *Spec) SetSuccessEnvelope(template any)
+func (s *Spec) SetErrorEnvelope(body any)
+
+type Data struct{}
+func Raw(body any) any
+```
+
+`Responses` and `Security` are options for [`kori.With`](/reference/kori#with): they set default responses and security for every documented route on a router. `SetDefaultResponses` applies to the whole spec. Precedence is spec < router < `RouteConfig`; `RouteConfig.Security` and `NoSecurity` override router security.
+
+`SetSuccessEnvelope` wraps every 2xx body in a template that uses `Data` as the payload placeholder. `SetErrorEnvelope` documents 4xx/5xx responses declared with a `nil` body. `Raw` opts one response out of the envelope.
+
+```go
+spec.SetSuccessEnvelope(SuccessResponse[openapi.Data]{})
+spec.SetErrorEnvelope(ErrorResponse{})
+
+authed := kori.With(r,
+    kori.Use(authMiddleware),
+    spec.Security(openapi.Require("bearer")),
+    spec.Responses(map[int]any{401: nil}),
+)
+```
+
+See [Shared responses](/openapi/routes#shared-responses) and [Response Envelopes](/openapi/envelopes).
+
 ### Serving the document
 
 ```go

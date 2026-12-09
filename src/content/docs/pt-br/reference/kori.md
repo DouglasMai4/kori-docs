@@ -46,16 +46,29 @@ kori.GET(users, "/", listUsers)
 kori.GET(users, "/{id}", getUser)
 ```
 
+### With
+
+```go
+func With(r chi.Router, opts ...Option) *Router
+```
+
+Retorna um router com o mesmo prefixo de `r` que aplica `opts` a toda rota registrada nele, antes das options da própria rota. As options de `r` são herdadas, e grupos criados a partir do resultado também as herdam.
+
+```go
+authed := kori.With(r, kori.Use(authMiddleware))
+kori.GET(authed, "/me", me)
+```
+
 ### Router
 
 ```go
 type Router struct {
     chi.Router
-    // prefixo não exportado
+    // prefixo e options padrão não exportados
 }
 ```
 
-Retornado por `Group`. Embute `chi.Router`, então todo método do Chi (`Use`, `With`, `Get`, `Mount`…) está disponível.
+Retornado por `Group` e `With`. Embute `chi.Router`, então todo método do Chi (`Use`, `With`, `Get`, `Mount`…) está disponível. O método `With` é do Chi e adiciona middlewares inline; a função `kori.With` adiciona options.
 
 ### Use
 
@@ -106,6 +119,13 @@ type RouteInfo struct {
 ```
 
 A rota sendo registrada, como vista por uma `Option`. `Pattern` inclui o prefixo do grupo.
+
+```go
+func (ri *RouteInfo) Set(key, val any)
+func (ri *RouteInfo) Value(key any) any
+```
+
+Guardam e leem valores compartilhados entre options durante o registro, como padrões de grupo lidos por uma option de rota. `Value` retorna `nil` para chaves desconhecidas. Use um tipo de chave não exportado, como em `context`.
 
 ## Binding
 

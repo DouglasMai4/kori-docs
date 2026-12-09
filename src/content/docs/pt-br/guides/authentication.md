@@ -112,4 +112,19 @@ kori.POST(r, "/login", login, spec.Route(openapi.RouteConfig{
 }))
 ```
 
+Quando só parte da API é protegida, junte o middleware com sua documentação em um router. Toda rota registrada em `authed` executa o middleware, exige `bearer` e documenta o `401`:
+
+```go
+authed := kori.With(api,
+    kori.Use(auth.Bearer(verifyJWT)),
+    spec.Security(openapi.Require("bearer")),
+    spec.Responses(map[int]any{401: kori.HTTPError{}}),
+)
+
+kori.GET(authed, "/me", me, spec.Route(openapi.RouteConfig{
+    Summary:   "Current user",
+    Responses: map[int]any{200: &UserOutput{}},
+}))
+```
+
 Veja [Segurança](/pt-br/openapi/security) para API keys, OAuth 2.0 e OpenID Connect.
