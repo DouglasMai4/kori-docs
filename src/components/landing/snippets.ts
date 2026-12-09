@@ -76,3 +76,15 @@ export const oaYaml = `CreateUserBody:
     email:
       type: string
       format: email`;
+
+export const agent = `func (h *Todos) Create(w http.ResponseWriter, r *http.Request) error {
+    var in CreateTodoInput
+    if err := kori.BindJSON(r, &in); err != nil {
+        return err
+    }
+    todo, err := h.svc.Create(r.Context(), in.Title)
+    if err != nil {
+        return err
+    }
+    return kori.JSON(w, http.StatusCreated, todo)
+}`;

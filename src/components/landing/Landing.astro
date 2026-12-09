@@ -8,13 +8,15 @@ import koriDark from '../../themes/kori-dark.json';
 import '../../styles/tokens.css';
 import mark from '../../assets/kori-mark.svg?url';
 import { copy, type Lang } from './copy';
-import { before, after, chi, oaGo, oaYaml } from './snippets';
+import { before, after, chi, oaGo, oaYaml, agent } from './snippets';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = copy[lang];
 const b = t.base;
 const install = 'go get github.com/douglasmai4/kori';
+const llms = new URL('/llms.txt', Astro.site);
+const llmsShort = `${llms.host}${llms.pathname}`;
 const theme = koriDark as any;
 const ogImage = new URL(ogImagePath(`${b}/`), Astro.site).href;
 const beforeLines = before.split('\n').length;
@@ -173,6 +175,39 @@ const afterLines = after.split('\n').length;
       </div>
     </section>
 
+    <section class="ai">
+      <div class="wrap ai-grid">
+        <div class="window agent">
+          <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="file">agent</span></div>
+          <div class="chat">
+            <p class="ask"><span aria-hidden="true">&gt;</span> {t.aiAsk}</p>
+            <ul class="steps">{t.aiSteps.map((s) => <li>{s}</li>)}</ul>
+          </div>
+          <Code code={agent} lang="go" theme={theme} />
+        </div>
+        <div class="ai-copy">
+          <h2>{t.aiTitle}</h2>
+          <p>{t.aiBody}</p>
+          <div class="ai-cta">
+          <button class="install llms" type="button" data-copy={llms.href} aria-label={t.aiCopyUrl}>
+            <code>{llmsShort}</code>
+            <span class="copy-state" data-done={t.copied}>
+              <Icon name="hugeicons:copy-01" aria-hidden="true" />
+            </span>
+          </button>
+            <button class="btn" type="button" data-copy={t.aiPrompt}>
+              <span class="lbl">{t.aiCta}</span><span class="lbl-done" aria-hidden="true">{t.copied}</span>
+              <Icon name="hugeicons:copy-01" aria-hidden="true" />
+            </button>
+            <a class="ghost" href="/llms.txt">{t.aiOpen}
+              <Icon name="hugeicons:arrow-right-02" aria-hidden="true" />
+            </a>
+          </div>
+          <p class="ai-note">{t.aiNote}</p>
+        </div>
+      </div>
+    </section>
+
     <section class="close">
       <div class="wrap close-inner">
         <img src={mark} alt="" width="72" height="72" />
@@ -207,7 +242,7 @@ const afterLines = after.split('\n').length;
       localStorage.setItem('starlight-theme', next);
     });
 
-    document.querySelectorAll<HTMLButtonElement>('.install').forEach((btn) => {
+    document.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         await navigator.clipboard.writeText(btn.dataset.copy ?? '');
         btn.classList.add('done');
@@ -381,6 +416,31 @@ const afterLines = after.split('\n').length;
   .oa-pair { display: grid; grid-template-columns: minmax(0, 1.25fr) 3rem minmax(0, .85fr); align-items: center; gap: 1rem; }
   .oa-arrow { width: 2rem; height: 2rem; justify-self: center; color: var(--kori-crystal); }
 
+  .ai { background: var(--bg-2); border-block: 1px solid var(--line); }
+  .ai-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 4rem; align-items: center; }
+  .ai-copy p { color: var(--ink-2); margin: 1.25rem 0 1.75rem; max-width: 34rem; }
+  .ai-cta { display: inline-grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+  .ai-cta .llms { grid-column: 1 / -1; justify-content: space-between; }
+  .ai-cta .btn, .ai-cta .ghost { justify-content: center; }
+  .ai-copy .ai-note { font-size: .9rem; margin: 1.25rem 0 0; }
+  .ai .install { background: var(--bg); border-color: var(--line); color: var(--ink); }
+  .ai .install:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+  .btn[data-copy] { font: inherit; font-weight: 560; border: 0; cursor: pointer; }
+  .btn .lbl-done { display: none; }
+  .btn.done .lbl { display: none; }
+  .btn.done .lbl-done { display: inline; }
+  .ghost { display: inline-flex; align-items: center; gap: .55rem; height: 3rem; padding: 0 1.2rem; border-radius: 10px; text-decoration: none; font-weight: 560; border: 1px solid var(--line); background: var(--bg); transition: border-color .2s; }
+  .ghost svg { width: 1rem; height: 1rem; transition: transform .3s var(--kori-ease); }
+  .ghost:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+  .ghost:hover svg { transform: translateX(3px); }
+  .chat { padding: 1.25rem 1.4rem 0; font-family: var(--kori-mono); font-size: .86rem; line-height: 1.7; }
+  .chat .ask { margin: 0; color: #f5f8ff; }
+  .chat .ask span { color: var(--kori-steel); user-select: none; }
+  .steps { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .2rem; color: #a9b6cc; }
+  .steps li { display: grid; grid-template-columns: 1rem 1fr; align-items: baseline; }
+  .steps li::before { content: ''; width: .45rem; height: .45rem; border-radius: 2px; transform: rotate(45deg); background: var(--kori-crystal); }
+  .agent pre.astro-code { border-top: 1px dashed #22324c; margin-top: 1rem !important; }
+
   .close { background: linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%); text-align: center; }
   .close-inner { display: grid; justify-items: center; }
   .close h2 { margin-top: 1.5rem; }
@@ -391,7 +451,8 @@ const afterLines = after.split('\n').length;
 
   @media (max-width: 960px) {
     .nav nav a.hide-sm { display: none; }
-    .sec-head, .chi-grid { grid-template-columns: minmax(0, 1fr); }
+    .sec-head, .chi-grid, .ai-grid { grid-template-columns: minmax(0, 1fr); }
+    .ai-copy { order: -1; }
     .oa-pair { grid-template-columns: minmax(0, 1fr); }
     .oa-arrow { transform: rotate(90deg); justify-self: center; }
     .slabs { width: 100%; inset: auto -30% -10% auto; height: 60%; opacity: .5; }
@@ -404,7 +465,8 @@ const afterLines = after.split('\n').length;
     .lang .trigger > span { display: none; }
     .hero-body { padding-block: 2rem 4rem; min-height: auto; }
     .actions { display: grid; grid-template-columns: 1fr; }
-    .btn, .install { width: 100%; justify-content: center; }
+    .btn, .install, .ghost { width: 100%; justify-content: center; }
+    .ai-cta { display: grid; grid-template-columns: minmax(0, 1fr); }
     .install code { font-size: .8rem; }
     .slabs { opacity: .3; }
     .api-row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
