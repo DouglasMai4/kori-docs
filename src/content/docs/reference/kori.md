@@ -129,7 +129,9 @@ Store and read values shared between options during registration, such as group 
 
 ## Binding
 
-All binders decode into `dst` — a pointer to a struct — and then validate it with [go-playground/validator](https://github.com/go-playground/validator) using `validate` tags. Decode errors return **400**; validation errors return **422** with `[]ValidationDetail` as details.
+All binders decode into `dst` — a non-nil pointer to a struct — and then validate it with [go-playground/validator](https://github.com/go-playground/validator) using `validate` tags. Decode errors return **400**; validation errors return **422** with `[]ValidationDetail` as details. Any other `dst` returns [`ErrInvalidBindTarget`](#errinvalidbindtarget).
+
+Fields can be any scalar type, any type implementing `encoding.TextUnmarshaler` (`time.Time`, `netip.Addr`, UUID types) or a pointer to one of them. Fields of embedded structs are bound as well.
 
 | Function | Source | Struct tag |
 | --- | --- | --- |
@@ -274,6 +276,14 @@ Only the first `details` value is used.
 ```go
 return kori.Conflict("email already in use", map[string]string{"email": in.Email})
 ```
+
+### ErrInvalidBindTarget
+
+```go
+var ErrInvalidBindTarget = errors.New("kori: bind target must be a non-nil pointer to a struct")
+```
+
+Returned by every `Bind*` function when `dst` is not a non-nil pointer to a struct. It signals a programming error, not a bad request, so it is not an `*HTTPError` and the default error handler answers **500**.
 
 ### ErrorHandler
 

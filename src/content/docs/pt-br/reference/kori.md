@@ -129,7 +129,9 @@ Guardam e leem valores compartilhados entre options durante o registro, como pad
 
 ## Binding
 
-Todos os binders decodificam em `dst` (ponteiro para struct) e depois validam com [go-playground/validator](https://github.com/go-playground/validator) usando tags `validate`. Erros de decodificação retornam **400**; erros de validação retornam **422** com `[]ValidationDetail` em details.
+Todos os binders decodificam em `dst` (ponteiro não nulo para struct) e depois validam com [go-playground/validator](https://github.com/go-playground/validator) usando tags `validate`. Erros de decodificação retornam **400**; erros de validação retornam **422** com `[]ValidationDetail` em details. Qualquer outro `dst` retorna [`ErrInvalidBindTarget`](#errinvalidbindtarget).
+
+Os campos podem ser qualquer tipo escalar, qualquer tipo que implemente `encoding.TextUnmarshaler` (`time.Time`, `netip.Addr`, tipos de UUID) ou ponteiro para um deles. Campos de structs embutidas também são preenchidos.
 
 | Função | Origem | Tag da struct |
 | --- | --- | --- |
@@ -274,6 +276,14 @@ Apenas o primeiro valor de `details` é usado.
 ```go
 return kori.Conflict("email already in use", map[string]string{"email": in.Email})
 ```
+
+### ErrInvalidBindTarget
+
+```go
+var ErrInvalidBindTarget = errors.New("kori: bind target must be a non-nil pointer to a struct")
+```
+
+Retornado por todas as funções `Bind*` quando `dst` não é um ponteiro não nulo para struct. Indica um erro de programação, não uma requisição inválida, então não é um `*HTTPError` e o error handler padrão responde **500**.
 
 ### ErrorHandler
 
