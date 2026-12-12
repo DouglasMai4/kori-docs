@@ -210,4 +210,20 @@ kori.SetMaxMultipartMemory(64 << 20) // 64 MB
 
 All `Bind*` functions support the following field types:
 
-`string`, `int` / `int8–64`, `uint` / `uint8–64`, `float32` / `float64`, `bool`, pointers to any of these, and `[]T` slices (query and form only).
+`string`, `int` / `int8–64`, `uint` / `uint8–64`, `float32` / `float64`, `bool`, any type implementing `encoding.TextUnmarshaler` (`time.Time` in RFC 3339, `netip.Addr`, UUID types), pointers to any of these, and `[]T` slices (query and form only).
+
+Fields of embedded structs are bound as well:
+
+```go
+type Pagination struct {
+    Page  int `query:"page"`
+    Limit int `query:"limit"`
+}
+
+type ListOrdersInput struct {
+    Pagination
+    Since time.Time `query:"since"`
+}
+```
+
+`dst` must be a non-nil pointer to a struct. Otherwise every `Bind*` function returns `kori.ErrInvalidBindTarget`.

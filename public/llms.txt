@@ -92,7 +92,7 @@ Routing:
 - `kori.Use(middlewares...) kori.Option` - middleware for one route.
 - `kori.Option func(*kori.RouteInfo)`; `RouteInfo{Method, Pattern}` plus `Set(key, val)` / `Value(key)` for custom options.
 
-Binding (decode into a struct pointer, then validate with go-playground/validator `validate` tags):
+Binding (decode into a non-nil struct pointer, then validate with go-playground/validator `validate` tags). Fields: scalars, `encoding.TextUnmarshaler` types (`time.Time` RFC 3339, `netip.Addr`, UUID), pointers to them, and slices (query/form). Embedded structs are bound too. A non-pointer or nil `dst` returns `kori.ErrInvalidBindTarget` (plain error, so 500 by default):
 
 | Function | Source | Tag |
 | --- | --- | --- |
