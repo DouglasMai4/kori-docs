@@ -1,9 +1,12 @@
 ---
-const { title, description } = Astro.locals.starlightRoute.entry.data;
+import ReleaseMeta from './ReleaseMeta.astro';
+
+const { title, description, release } = Astro.locals.starlightRoute.entry.data;
 ---
 <div class="page-title">
   <h1 id="_top">{title}</h1>
   {description && <p class="lede">{description}</p>}
+  {release && <ReleaseMeta release={release} />}
 </div>
 <style>
   .page-title { margin-top: 1rem; }

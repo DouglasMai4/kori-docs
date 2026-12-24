@@ -59,6 +59,24 @@ src/
 - Set a `description` in the frontmatter. It is shown under the page title.
 - Code samples must match the current Kori API. The reference pages mirror `go doc` output for `kori` and `kori/openapi`.
 
+## Writing release notes
+
+`kori` and `kori/openapi` are versioned separately, so each has its own pages in `release-notes/`, one per minor version (`kori-0-7.md`, `openapi-0-6.md`). The list at `/release-notes/` is generated from the `release` frontmatter.
+
+- **New minor version:** create the page in both languages and add it at the top of its group in the `sidebar`.
+- **New patch:** add it to the end of `release.versions` on the existing page, with a `## v0.7.1` section before "Upgrading". The list links to that heading.
+
+```yaml
+release:
+  module: kori # or openapi
+  versions:
+    - version: 0.7.0
+      date: 2026-12-12
+      summary: One sentence for the list.
+```
+
+To prepare a release before it ships, set `draft: true` and leave the page out of the `sidebar`. Drafts appear in `bun run dev` and are left out of the production build.
+
 ## Design
 
 - Brand and visual rules live in [`DESIGN.md`](DESIGN.md); product context in [`PRODUCT.md`](PRODUCT.md).

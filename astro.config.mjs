@@ -117,6 +117,31 @@ export default defineConfig({
           'openapi/envelopes',
         ]),
         group('Reference', 'Referência', ['reference/kori', 'reference/openapi']),
+        group('Release Notes', 'Notas de versão', [
+          'release-notes',
+          {
+            label: 'Kori',
+            items: [
+              'release-notes/kori-0-7',
+              'release-notes/kori-0-6',
+              'release-notes/kori-0-5',
+              'release-notes/kori-0-4',
+              'release-notes/kori-0-3',
+              'release-notes/kori-0-2',
+              'release-notes/kori-0-1',
+            ],
+          },
+          {
+            label: 'OpenAPI',
+            items: [
+              'release-notes/openapi-0-6',
+              'release-notes/openapi-0-5',
+              'release-notes/openapi-0-4',
+              'release-notes/openapi-0-3',
+              'release-notes/openapi-0-2',
+            ],
+          },
+        ]),
       ],
     }),
   ],
