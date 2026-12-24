@@ -61,7 +61,7 @@ src/
 
 ## Writing release notes
 
-`kori` and `kori/openapi` are versioned separately, so each has its own pages in `release-notes/`, one per minor version (`kori-0-7.md`, `openapi-0-6.md`). The list at `/release-notes/` is generated from the `release` frontmatter.
+`kori` and `kori/openapi` are versioned separately, so each has its own pages in `release-notes/`, one per minor version (`kori-0-7.md`, `openapi-0-6.md`). The two lists at `/release-notes/`, one per module, are generated from the `release` frontmatter.
 
 - **New minor version:** create the page in both languages and add it at the top of its group in the `sidebar`.
 - **New patch:** add it to the end of `release.versions` on the existing page, with a `## v0.7.1` section before "Upgrading". The list links to that heading.
