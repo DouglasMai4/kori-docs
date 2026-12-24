@@ -8,7 +8,7 @@ import koriDark from '../../themes/kori-dark.json';
 import '../../styles/tokens.css';
 import mark from '../../assets/kori-mark.svg?url';
 import { copy, type Lang } from './copy';
-import { before, after, chi, oaGo, oaYaml, agent } from './snippets';
+import { before, after, router, oaGo, oaYaml, agent } from './snippets';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -128,16 +128,16 @@ const afterLines = after.split('\n').length;
       <p class="note">{t.diffNote}</p>
     </section>
 
-    <section class="chi">
-      <div class="wrap chi-grid">
+    <section class="router">
+      <div class="wrap router-grid">
         <div>
-          <h2>{t.chiTitle}</h2>
-          <p>{t.chiBody}</p>
-          <ul>{t.chiPoints.map((p) => <li>{p}</li>)}</ul>
+          <h2>{t.routerTitle}</h2>
+          <p>{t.routerBody}</p>
+          <ul>{t.routerPoints.map((p) => <li>{p}</li>)}</ul>
         </div>
         <div class="window">
           <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="file">main.go</span></div>
-          <Code code={chi} lang="go" theme={theme} />
+          <Code code={router} lang="go" theme={theme} />
         </div>
       </div>
     </section>
@@ -399,12 +399,12 @@ const afterLines = after.split('\n').length;
   @keyframes pane-in { from { opacity: 0; filter: blur(6px); transform: translateY(6px); } }
   .note { color: var(--ink-2); font-size: .95rem; max-width: 46rem; margin: 1.5rem 0 0; }
 
-  .chi { background: var(--bg-2); border-block: 1px solid var(--line); }
-  .chi-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 4rem; align-items: center; }
-  .chi-grid p { color: var(--ink-2); margin: 1.25rem 0 1.75rem; }
-  .chi-grid ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
-  .chi-grid li { display: grid; grid-template-columns: 1.1rem 1fr; gap: .75rem; }
-  .chi-grid li::before { content: ''; width: .62rem; height: .62rem; margin-top: .52rem; border-radius: 3px; transform: rotate(45deg); background: var(--kori-crystal); }
+  .router { background: var(--bg-2); border-block: 1px solid var(--line); }
+  .router-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 4rem; align-items: center; }
+  .router-grid p { color: var(--ink-2); margin: 1.25rem 0 1.75rem; }
+  .router-grid ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
+  .router-grid li { display: grid; grid-template-columns: 1.1rem 1fr; gap: .75rem; }
+  .router-grid li::before { content: ''; width: .62rem; height: .62rem; margin-top: .52rem; border-radius: 3px; transform: rotate(45deg); background: var(--kori-crystal); }
 
   .api-list { margin: 0; border-top: 1px solid var(--line); }
   .api-row { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 2rem; padding: 1.5rem 0; border-bottom: 1px solid var(--line); transition: background .3s; }
@@ -451,7 +451,7 @@ const afterLines = after.split('\n').length;
 
   @media (max-width: 960px) {
     .nav nav a.hide-sm { display: none; }
-    .sec-head, .chi-grid, .ai-grid { grid-template-columns: minmax(0, 1fr); }
+    .sec-head, .router-grid, .ai-grid { grid-template-columns: minmax(0, 1fr); }
     .ai-copy { order: -1; }
     .oa-pair { grid-template-columns: minmax(0, 1fr); }
     .oa-arrow { transform: rotate(90deg); justify-self: center; }

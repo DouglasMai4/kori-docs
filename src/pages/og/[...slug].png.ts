@@ -19,8 +19,8 @@ export const getStaticPaths = (async () => {
   const add = (pagePath: string, card: OgCard) =>
     paths.push({ params: { slug: ogImagePath(pagePath).slice(4, -4) }, props: { card } });
 
-  add('/', { section: 'Go toolkit for Chi', title: 'Simplicity that flows.', description: copy.en.description, accentLastWord: true });
-  add('/pt-br/', { section: 'Toolkit Go para Chi', title: 'Simplicidade que flui.', description: copy['pt-BR'].description, accentLastWord: true });
+  add('/', { section: 'Go toolkit for net/http', title: 'Simplicity that flows.', description: copy.en.description, accentLastWord: true });
+  add('/pt-br/', { section: 'Toolkit Go para net/http', title: 'Simplicidade que flui.', description: copy['pt-BR'].description, accentLastWord: true });
 
   for (const entry of await getCollection('docs', ({ data }) => import.meta.env.DEV || !data.draft)) {
     const pt = entry.id.startsWith('pt-br/');

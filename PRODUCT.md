@@ -14,16 +14,16 @@ Astro 7 + Tailwind CSS 4 (Vite plugin), Bun. Replaces the previous VitePress sit
 
 Two audiences, weighted equally:
 
-- **Go developers already using Chi** who want to cut handler boilerplate without changing routers. They arrive mid-task looking for reference and copy-pasteable examples.
+- **Go developers already using `net/http` or Chi** who want to cut handler boilerplate without changing routers. They arrive mid-task looking for reference and copy-pasteable examples.
 - **Go developers evaluating HTTP toolkits** (comparing against Echo, Gin, Fiber, Huma, plain net/http). They need to understand what Kori adds and why before adopting.
 
 ## Product Purpose
 
-Documentation and brand site for Kori, a Go toolkit for Chi. Success: an evaluator understands Kori's value in one visit and installs it; an existing user finds the exact function, option, or recipe they need fast.
+Documentation and brand site for Kori, a Go toolkit for `net/http`. Success: an evaluator understands Kori's value in one visit and installs it; an existing user finds the exact function, option, or recipe they need fast.
 
 ## Positioning
 
-Kori is a toolkit *for* Chi, not a framework replacing it — inspired by Hono, made idiomatic in Go. Handlers return `error`; binding (`BindJSON`, `BindQuery`, `BindPath`, `BindHeader`, `BindForm`, `BindMultipart`) and response helpers (`JSON`, `Text`, `NoContent`) remove boilerplate, while `http.ResponseWriter` and `*http.Request` stay explicit. Chi is never hidden.
+Kori is a toolkit *for* `net/http`, not a framework replacing it — inspired by Hono, made idiomatic in Go. Handlers return `error`; binding (`BindJSON`, `BindQuery`, `BindPath`, `BindHeader`, `BindForm`, `BindMultipart`) and response helpers (`JSON`, `Text`, `NoContent`) remove boilerplate, while `http.ResponseWriter` and `*http.Request` stay explicit. Routes go on `http.ServeMux` by default, Chi works too, and the main module has no dependencies. The router is never hidden.
 
 ## Operating Context
 
@@ -55,7 +55,7 @@ Readers work in an editor and terminal alongside the docs; code samples are the 
 ## Product Principles
 
 1. Show the code first — a before/after beats a claim.
-2. Respect Chi: never imply Kori replaces or hides it.
+2. Respect the router: never imply Kori replaces or hides `net/http` or Chi.
 3. Reference must be complete and accurate to the shipped API.
 4. Parity across languages — pt-BR is not a second-class translation.
 5. Simplicity that flows: every page should feel as lean as the library.
