@@ -11,6 +11,7 @@ const sections: Record<string, { en: string; pt: string }> = {
   guides: { en: 'Guides', pt: 'Guias' },
   openapi: { en: 'OpenAPI', pt: 'OpenAPI' },
   reference: { en: 'Reference', pt: 'Referência' },
+  'release-notes': { en: 'Release Notes', pt: 'Notas de versão' },
 };
 
 export const getStaticPaths = (async () => {
@@ -21,7 +22,7 @@ export const getStaticPaths = (async () => {
   add('/', { section: 'Go toolkit for Chi', title: 'Simplicity that flows.', description: copy.en.description, accentLastWord: true });
   add('/pt-br/', { section: 'Toolkit Go para Chi', title: 'Simplicidade que flui.', description: copy['pt-BR'].description, accentLastWord: true });
 
-  for (const entry of await getCollection('docs')) {
+  for (const entry of await getCollection('docs', ({ data }) => import.meta.env.DEV || !data.draft)) {
     const pt = entry.id.startsWith('pt-br/');
     const key = entry.id.replace(/^pt-br\//, '').split('/')[0];
     const label = sections[key];

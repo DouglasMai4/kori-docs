@@ -1,0 +1,55 @@
+---
+import { getCollection } from 'astro:content';
+import { formatDate, versionHash, type Release } from '../lib/releases';
+
+interface Props {
+  module: Release['module'];
+}
+
+const { module } = Astro.props;
+
+const { lang, locale } = Astro.locals.starlightRoute;
+const pt = locale === 'pt-br';
+
+const pages = await getCollection(
+  'docs',
+  ({ id, data }) => data.release?.module === module && id.startsWith('pt-br/') === pt && (import.meta.env.DEV || !data.draft),
+);
+
+const entries = pages
+  .flatMap(({ id, data }) =>
+    data.release!.versions.map((v, i) => ({ ...v, href: `/${id}/${versionHash(v.version, i)}` })),
+  )
+  .sort(
+    (a, b) =>
+      b.date.getTime() - a.date.getTime() ||
+      b.version.localeCompare(a.version, 'en', { numeric: true }),
+  );
+---
+<ol class="releases not-content">
+  {entries.map((entry, i) => (
+    <li>
+      <time datetime={entry.date.toISOString().slice(0, 10)}>{formatDate(entry.date, lang)}</time>
+      <div>
+        <p class="name">
+          <a href={entry.href}>v{entry.version}</a>
+          {i === 0 && <span class="latest">{pt ? 'Atual' : 'Latest'}</span>}
+        </p>
+        <p class="summary">{entry.summary}</p>
+      </div>
+    </li>
+  ))}
+</ol>
+<style>
+  .releases { list-style: none; margin: 1.25rem 0 0; padding: 0; border-top: 1px solid var(--sl-color-hairline); }
+  li { position: relative; display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.25rem 1.5rem; padding: 1.15rem 0; border-bottom: 1px solid var(--sl-color-hairline); }
+  time { padding-top: 0.15rem; font-size: 0.9rem; color: var(--sl-color-gray-3); font-variant-numeric: tabular-nums; }
+  p { margin: 0; }
+  .name { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .name a { color: var(--sl-color-white); text-decoration: none; }
+  .name a::after { content: ''; position: absolute; inset: 0; }
+  li:hover .name a { color: var(--sl-color-text-accent); }
+  .latest { padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-size: 0.75rem; font-weight: 560; letter-spacing: 0; }
+  .summary { margin-top: 0.3rem; line-height: 1.55; color: var(--sl-color-gray-2); text-wrap: pretty; }
+  @media (max-width: 40rem) { li { grid-template-columns: 1fr; } }
+</style>

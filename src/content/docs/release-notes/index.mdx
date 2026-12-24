@@ -1,0 +1,22 @@
+---
+title: Release Notes
+description: What changed in each version of Kori, with examples and what to check when you upgrade.
+sidebar:
+  label: All versions
+---
+
+import ReleaseList from '../../../components/ReleaseList.astro';
+
+[`kori`](#kori) and [`kori/openapi`](#openapi) are separate Go modules with their own version numbers. Both are still on v0: a minor version can change behavior, and each page says what to check before you upgrade.
+
+## Kori
+
+The main package: routing, binding, responses and errors.
+
+<ReleaseList module="kori" />
+
+## OpenAPI
+
+The optional module that generates the OpenAPI spec and the API reference page.
+
+<ReleaseList module="openapi" />

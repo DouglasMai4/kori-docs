@@ -1,0 +1,32 @@
+---
+import { Icon } from 'astro-icon/components';
+import { formatDate, githubReleaseUrl, versionHash, type Release } from '../lib/releases';
+
+interface Props {
+  release: Release;
+}
+
+const { module, versions } = Astro.props.release;
+const { lang } = Astro.locals.starlightRoute;
+---
+<ul class="release-meta">
+  {versions.map(({ version, date }, i) => (
+    <li>
+      <a class="version" href={versionHash(version, i) || '#_top'}>v{version}</a>
+      <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date, lang)}</time>
+      <a class="github" href={githubReleaseUrl(module, version)} aria-label={`GitHub: v${version}`}>
+        GitHub <Icon name="hugeicons:arrow-up-right-01" aria-hidden="true" />
+      </a>
+    </li>
+  ))}
+</ul>
+<style>
+  .release-meta { list-style: none; margin: 1.5rem 0 0; padding: 0; border-top: 1px solid var(--sl-color-hairline); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  li { display: flex; align-items: center; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--sl-color-hairline); }
+  a { text-decoration: none; }
+  a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+  .version { min-width: 3.5rem; font-weight: 600; color: var(--sl-color-white); }
+  time { color: var(--sl-color-gray-3); }
+  .github { display: inline-flex; align-items: center; gap: 0.25rem; margin-inline-start: auto; color: var(--sl-color-text-accent); }
+  .github :global(svg) { width: 1rem; height: 1rem; }
+</style>
