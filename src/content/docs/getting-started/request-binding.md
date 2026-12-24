@@ -32,11 +32,7 @@ curl -X POST http://localhost:8080/posts \
   -d '{"title":"Hello","body":"World","priority":"high"}'
 ```
 
-The default maximum body size is 4 MB. Larger bodies are rejected with `413 Payload Too Large`. Override it at startup:
-
-```go
-kori.SetMaxBodyBytes(16 << 20) // 16 MB
-```
+The default maximum body size is 4 MB. Larger bodies are rejected with `413 Payload Too Large`. See [Body limits](#body-limits) to change it.
 
 ## Query parameters
 
@@ -66,7 +62,7 @@ curl "http://localhost:8080/posts?page=2&page_size=20&q=kori&tags=go,api"
 
 ## Path parameters
 
-`BindPath` decodes Chi URL parameters using `path` struct tags.
+`BindPath` decodes path parameters using `path` struct tags.
 
 ```go
 type PostParams struct {
@@ -84,7 +80,7 @@ func getPost(w http.ResponseWriter, r *http.Request) error {
 ```
 
 :::tip
-For a single path param without validation, `chi.URLParam(r, "id")` is simpler.
+For a single path param without validation, `r.PathValue("id")` is simpler.
 :::
 
 ## Headers
@@ -200,17 +196,37 @@ func uploadGallery(w http.ResponseWriter, r *http.Request) error {
 }
 ```
 
-The default maximum memory for multipart parsing is 32 MB. Override it at startup:
+## Body limits
+
+| Body | Default limit |
+|---|---|
+| JSON | 4 MB |
+| URL-encoded form | 10 MB, and a larger one returns `400` |
+| Multipart | None. Up to 32 MB stays in memory and the rest goes to temporary files |
+
+`kori.MaxBodyBytes` sets the limit of a router, group or route, for every kind of body, uploaded files included. A larger body returns `413`:
 
 ```go
-kori.SetMaxMultipartMemory(64 << 20) // 64 MB
+api := kori.With(mux, kori.MaxBodyBytes(1<<20)) // 1 MB
+
+kori.POST(api, "/users", createUser)
+kori.POST(api, "/avatar", uploadAvatar, kori.MaxBodyBytes(20<<20)) // 20 MB
 ```
+
+`kori.MaxMultipartMemory` changes how much of a multipart body stays in memory. To change the defaults of the whole process, call these once at startup:
+
+```go
+kori.SetMaxBodyBytes(16 << 20)       // JSON bodies only
+kori.SetMaxMultipartMemory(64 << 20)
+```
+
+The limits apply to the `Bind*` functions. If a handler reads `r.Body` itself, use `http.MaxBytesReader`.
 
 ## Supported types
 
 All `Bind*` functions support the following field types:
 
-`string`, `int` / `int8–64`, `uint` / `uint8–64`, `float32` / `float64`, `bool`, any type implementing `encoding.TextUnmarshaler` (`time.Time` in RFC 3339, `netip.Addr`, UUID types), pointers to any of these, and `[]T` slices (query and form only).
+`string`, `int` / `int8–64`, `uint` / `uint8–64`, `float32` / `float64`, `bool`, any type implementing `encoding.TextUnmarshaler` (`time.Time` in RFC 3339, `netip.Addr`, UUID types), pointers to any of these, and `[]T` slices (query and form only). A number that does not fit its type, such as `300` in an `int8`, returns `400`.
 
 Fields of embedded structs are bound as well:
 

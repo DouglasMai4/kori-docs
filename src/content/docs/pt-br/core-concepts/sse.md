@@ -11,7 +11,7 @@ O suporte a SSE no Kori é um único tipo pequeno, `SSEWriter`, que envolve um `
 `kori.NewSSEWriter` define os headers de SSE, escreve o status `200` e faz o flush da resposta inicial:
 
 ```go
-kori.GET(r, "/events", func(w http.ResponseWriter, r *http.Request) error {
+kori.GET(mux, "/events", func(w http.ResponseWriter, r *http.Request) error {
     stream, err := kori.NewSSEWriter(w)
     if err != nil {
         return err
@@ -21,7 +21,7 @@ kori.GET(r, "/events", func(w http.ResponseWriter, r *http.Request) error {
 })
 ```
 
-Se o `http.ResponseWriter` subjacente não implementa `http.Flusher`, o streaming é impossível e `NewSSEWriter` retorna `kori.ErrStreamingNotSupported`. Ao retorná-lo, o [tratador de erros](/pt-br/getting-started/error-handling) do Kori o transforma em uma resposta.
+Se nem o `http.ResponseWriter` nem algum writer que ele envolve consegue fazer flush, o streaming é impossível e `NewSSEWriter` retorna `kori.ErrStreamingNotSupported`. Ao retorná-lo, o [tratador de erros](/pt-br/getting-started/error-handling) do Kori o transforma em uma resposta.
 
 ## Enviando eventos
 
@@ -72,7 +72,7 @@ stream.Send(kori.SSEEvent{
 | `Data`  | `string` | `data:`   | O payload. Strings multilinha são divididas em várias linhas `data:`          |
 | `Retry` | `int`    | `retry:`  | Atraso de reconexão em milissegundos que o navegador espera após uma queda    |
 
-Campos vazios são omitidos da saída.
+Campos vazios são omitidos da saída. `ID` e `Event` precisam ter uma linha só: com uma quebra de linha, `Send` retorna `kori.ErrInvalidSSEEvent` e não escreve nada, já que o valor poderia injetar outros campos no stream.
 
 ## Mantendo a conexão viva
 
@@ -111,7 +111,7 @@ Observe também `r.Context().Done()`, que dispara quando o cliente fecha a conex
 Um relógio que transmite a hora atual uma vez por segundo e para de forma limpa quando o cliente sai:
 
 ```go
-kori.GET(r, "/events/clock", func(w http.ResponseWriter, r *http.Request) error {
+kori.GET(mux, "/events/clock", func(w http.ResponseWriter, r *http.Request) error {
     stream, err := kori.NewSSEWriter(w)
     if err != nil {
         return err

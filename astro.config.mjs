@@ -23,7 +23,7 @@ export default defineConfig({
     icon({ include: { hugeicons: ['*'] } }),
     starlight({
       title: 'kori',
-      description: 'A Go toolkit for Chi — inspired by Hono, made idiomatic in Go.',
+      description: 'A Go toolkit for net/http — inspired by Hono, made idiomatic in Go.',
       favicon: '/favicon.svg',
       disable404Route: true,
       defaultLocale: 'root',
@@ -108,6 +108,9 @@ export default defineConfig({
           'guides/streaming',
           'guides/custom-errors',
           'guides/testing',
+          'guides/cors',
+          'guides/chi',
+          'guides/migrating-to-v1',
         ]),
         group('OpenAPI', 'OpenAPI', [
           'openapi',
@@ -122,6 +125,7 @@ export default defineConfig({
           {
             label: 'Kori',
             items: [
+              'release-notes/kori-1-0',
               'release-notes/kori-0-7',
               'release-notes/kori-0-6',
               'release-notes/kori-0-5',
@@ -134,6 +138,7 @@ export default defineConfig({
           {
             label: 'OpenAPI',
             items: [
+              'release-notes/openapi-0-7',
               'release-notes/openapi-0-6',
               'release-notes/openapi-0-5',
               'release-notes/openapi-0-4',

@@ -53,7 +53,7 @@ func (s *Spec) Route(cfg RouteConfig) kori.Option
 Returns a `kori.Option` that adds the route to the document. Pass it as the last argument to any method function.
 
 ```go
-kori.GET(r, "/todos", listTodos, spec.Route(openapi.RouteConfig{
+kori.GET(mux, "/todos", listTodos, spec.Route(openapi.RouteConfig{
     Summary:   "List all todos",
     Params:    &ListParams{},
     Responses: map[int]any{200: &TodoList{}},
@@ -81,10 +81,25 @@ type RouteConfig struct {
 | --- | --- |
 | `OperationID` | Explicit operation id. Generated from method and path when empty. |
 | `Params` | Pointer to a struct with `path`, `query` and `header` tags. Each field becomes a parameter. |
-| `Body` | Pointer to the JSON request body type. |
+| `Body` | Pointer to the request body type. Documented as JSON unless wrapped in [`Form` or `Multipart`](#form-and-multipart). |
 | `Responses` | Status code → response type. `nil` documents a response with no body. |
 | `Security` | Overrides the global security for this route. |
 | `NoSecurity` | Marks the route as public even when global security is set. |
+
+### Form and Multipart
+
+```go
+func Form(body any) any
+func Multipart(body any) any
+```
+
+Mark a `Body` read with `kori.BindForm` or `kori.BindMultipart`, so it is documented as `application/x-www-form-urlencoded` or `multipart/form-data`. Only fields with a `form` tag count, and `*multipart.FileHeader` fields become binary content.
+
+```go
+kori.POST(mux, "/avatar", uploadAvatar, spec.Route(openapi.RouteConfig{
+    Body: openapi.Multipart(&AvatarUpload{}),
+}))
+```
 
 ### Defaults and envelopes
 
@@ -108,7 +123,7 @@ func Raw(body any) any
 spec.SetSuccessEnvelope(SuccessResponse[openapi.Data]{})
 spec.SetErrorEnvelope(ErrorResponse{})
 
-authed := kori.With(r,
+authed := kori.With(mux,
     kori.Use(authMiddleware),
     spec.Security(openapi.Require("bearer")),
     spec.Responses(map[int]any{401: nil}),
@@ -126,9 +141,9 @@ func (s *Spec) ScalarHandler(specURL string, opts ...ScalarOptions) http.Handler
 ```
 
 ```go
-r.Get("/openapi.json", spec.JSONHandler())
-r.Get("/openapi.yaml", spec.YAMLHandler())
-r.Get("/docs", spec.ScalarHandler("/openapi.json"))
+mux.Handle("GET /openapi.json", spec.JSONHandler())
+mux.Handle("GET /openapi.yaml", spec.YAMLHandler())
+mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json"))
 ```
 
 `ScalarHandler` serves an HTML page that loads [Scalar](https://scalar.com) from jsDelivr and points it at `specURL`. It uses the kori theme by default; `CustomCSS` is applied after the theme.
@@ -154,7 +169,8 @@ Struct types are converted by reflection and registered once under `#/components
 | --- | --- |
 | `json` | Property name; `json:"-"` omits the field |
 | `path`, `query`, `header` | Parameter name and location inside `Params` |
-| `validate` | Adds `required`, length, range, `format` and `enum` constraints |
+| `form` | Property name inside `Form` and `Multipart` bodies |
+| `validate` | Adds `required`, length, range, item count, `format` and `enum` constraints |
 | `doc` | Sets `description` |
 | `example` | Sets `example`, typed to the field |
 

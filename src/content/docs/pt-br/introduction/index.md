@@ -2,13 +2,13 @@
 title: O que é o Kori?
 ---
 
-O Kori é um toolkit para o [Chi](https://github.com/go-chi/chi) que reduz o boilerplate comum em serviços HTTP em Go — sem substituir nada em que você já depende.
+O Kori é um toolkit para `net/http` que reduz o boilerplate comum em serviços HTTP em Go — sem substituir nada em que você já depende.
 
-`net/http`, Chi e middlewares padrão continuam funcionando exatamente como antes. O Kori constrói sobre eles.
+As rotas ficam em um `http.ServeMux` comum, ou em um router [Chi](/pt-br/guides/chi), se você usa um. Handlers e middlewares padrão continuam funcionando exatamente como antes, e o módulo principal não tem dependências.
 
 ## Quais problemas ele resolve?
 
-Escrever handlers HTTP em Go com Chi é direto, mas os mesmos padrões se repetem em todo projeto:
+Escrever handlers HTTP em Go é direto, mas os mesmos padrões se repetem em todo projeto:
 
 - Decodificar o corpo da requisição e tratar o erro de decodificação
 - Validar a struct, formatar e retornar os erros de validação
@@ -23,11 +23,11 @@ Nada disso é difícil, mas adiciona ruído a cada handler. O Kori remove esse r
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Handlers com retorno de erro** | `Handler` é `func(w, r) error`. Retorne um erro; o Kori cuida da resposta.                                                                  |
 | **Helpers de binding**           | `BindJSON`, `BindQuery`, `BindPath`, `BindHeader`, `BindForm`, `BindMultipart`                                                              |
-| **Validação automática**         | Powered by [go-playground/validator](https://github.com/go-playground/validator). Entradas inválidas retornam respostas `422` estruturadas. |
+| **Validação automática**         | Embutida, com tags `validate`. Entradas inválidas retornam respostas `422` estruturadas.                                                    |
 | **Helpers de resposta**          | `JSON`, `Text`, `NoContent`, `Redirect`, `RawJSON`                                                                                          |
 | **Erros HTTP tipados**           | `NotFound`, `BadRequest`, `Conflict`, `Unauthorized`, e mais                                                                                |
-| **Groups**                       | `kori.Group` para sub-routers com prefixo e middleware de grupo                                                                             |
-| **Middleware por rota**          | `kori.Use(...)` anexa middleware a uma única rota sem sub-router                                                                            |
+| **Groups**                       | `kori.Group` para prefixo e middleware em comum, `kori.With` para options em comum                                                          |
+| **Middleware por rota**          | `kori.Use(...)` anexa middleware a uma única rota                                                                                           |
 | **SSE**                          | `SSEWriter` para Server-Sent Events                                                                                                         |
 | **OpenAPI**                      | Módulo opcional `kori/openapi` gera specs OpenAPI 3.1 a partir das suas rotas                                                               |
 
@@ -36,23 +36,22 @@ Nada disso é difícil, mas adiciona ruído a cada handler. O Kori remove esse r
 O Kori não é um framework. Ele não substitui:
 
 - **`net/http`** — `http.ResponseWriter` e `*http.Request` permanecem a assinatura da função
-- **Chi** — roteamento, middleware, URL params e sub-routers continuam sendo Chi
+- **O seu router** — correspondência, precedência e parâmetros de path são os do `http.ServeMux`, ou os do Chi
 - **Middlewares padrão** — qualquer `func(http.Handler) http.Handler` funciona sem alterações
 
-O mesmo router pode servir handlers Chi padrão e handlers Kori lado a lado:
+O mesmo router pode servir handlers padrão e handlers Kori lado a lado:
 
 ```go
-r := chi.NewRouter()
-r.Use(chimiddleware.Logger) // middleware Chi padrão
+mux := http.NewServeMux()
 
-// handler Chi padrão — sem alterações
-r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+// handler padrão — sem alterações
+mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
     w.Write([]byte("ok"))
 })
 
 // handler Kori no mesmo router
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
+kori.GET(mux, "/users", listUsers)
+kori.POST(mux, "/users", createUser)
 ```
 
 ## Exemplo
@@ -65,7 +64,6 @@ package main
 import (
     "net/http"
 
-    "github.com/go-chi/chi/v5"
     "github.com/douglasmai4/kori"
 )
 
@@ -79,12 +77,12 @@ type UserParams struct {
 }
 
 func main() {
-    r := chi.NewRouter()
+    mux := http.NewServeMux()
 
-    kori.GET(r, "/users/{id}", getUser)
-    kori.POST(r, "/users", createUser)
+    kori.GET(mux, "/users/{id}", getUser)
+    kori.POST(mux, "/users", createUser)
 
-    http.ListenAndServe(":8080", r)
+    http.ListenAndServe(":8080", mux)
 }
 
 func getUser(w http.ResponseWriter, r *http.Request) error {

@@ -5,7 +5,7 @@ title: Documentando Rotas
 `spec.Route` recebe um `RouteConfig` e retorna uma `kori.Option`. Tudo o que você quer na operação seu resumo, parâmetros, corpo da requisição e respostas é declarado nessa única struct, no ponto de chamada da rota que ela documenta:
 
 ```go
-kori.POST(r, "/todos", createTodo,
+kori.POST(mux, "/todos", createTodo,
     spec.Route(kopenapi.RouteConfig{
         OperationID: "createTodo",
         Summary:     "Create a todo",
@@ -30,7 +30,7 @@ kori.POST(r, "/todos", createTodo,
 | `Tags` | `[]string` | Agrupa a operação sob uma ou mais tags na UI. |
 | `Deprecated` | `bool` | Marca a operação como obsoleta. |
 | `Params` | `any` | Uma struct cujas tags `path`/`query`/`header` viram parâmetros. |
-| `Body` | `any` | Uma struct descrevendo o corpo da requisição. Ignorada em métodos sem corpo. |
+| `Body` | `any` | Uma struct descrevendo o corpo da requisição, JSON a menos que envolvida em `Form` ou `Multipart`. Ignorada em métodos sem corpo. |
 | `Responses` | `map[int]any` | Código de status → tipo da resposta. `nil` significa sem corpo. |
 | `Security` | `[]SecurityRequirement` | Autenticação por rota, sobrescrevendo o padrão global. Ver [Segurança](/pt-br/openapi/security). |
 | `NoSecurity` | `bool` | Marca a operação como pública, limpando qualquer segurança global. |
@@ -82,7 +82,7 @@ type CreateTodoBody struct {
     Priority string `json:"priority" validate:"required,oneof=low medium high"`
 }
 
-kori.POST(r, "/todos", createTodo,
+kori.POST(mux, "/todos", createTodo,
     spec.Route(kopenapi.RouteConfig{
         Body: CreateTodoBody{},
         // ...
@@ -91,6 +91,22 @@ kori.POST(r, "/todos", createTodo,
 ```
 
 O corpo só faz sentido para métodos que carregam um. Para `GET`, `HEAD`, `DELETE`, `OPTIONS` e `TRACE`, um `Body` é silenciosamente ignorado, então você pode reutilizar uma struct de config entre métodos sem que corpos de requisição perdidos apareçam em um `GET`.
+
+### Formulários e upload de arquivos
+
+Envolva a struct de acordo com a função que a lê: `Form` para `kori.BindForm`, `Multipart` para `kori.BindMultipart`:
+
+```go
+kori.POST(mux, "/contact", contact, spec.Route(kopenapi.RouteConfig{
+    Body: kopenapi.Form(ContactForm{}), // application/x-www-form-urlencoded
+}))
+
+kori.POST(mux, "/avatar", uploadAvatar, spec.Route(kopenapi.RouteConfig{
+    Body: kopenapi.Multipart(AvatarUpload{}), // multipart/form-data
+}))
+```
+
+As propriedades usam os nomes das tags `form`, e campos `*multipart.FileHeader` são documentados como conteúdo binário, então a página de referência da API pode oferecer um seletor de arquivos.
 
 Veja [Geração de Schemas](/pt-br/openapi/schemas) para saber como a struct e suas tags mapeiam para um JSON schema.
 
@@ -144,6 +160,17 @@ Quando o mesmo código de status é declarado mais de uma vez, vence a declaraç
 Os padrões só estendem rotas documentadas. Uma rota sem `spec.Route` continua fora da especificação, mesmo em um router com `spec.Responses`.
 
 Para envolver toda resposta em um formato comum, como `{ "success": true, "data": ... }`, veja [Envelopes de Resposta](/pt-br/openapi/envelopes).
+
+## Caminhos
+
+O caminho documentado é o padrão da rota, com o prefixo do grupo e sem a sintaxe que o OpenAPI não tem:
+
+| Padrão | Caminho documentado |
+| --- | --- |
+| `/{$}` | `/` |
+| `/files/{path...}` | `/files/{path}` |
+| `/users/{id:[0-9]+}` (Chi) | `/users/{id}`, com a regex como `pattern` de um parâmetro string |
+| `/files/*` (Chi) | `/files/{*}`, documentado por um campo `path:"*"` |
 
 ## IDs de operação
 

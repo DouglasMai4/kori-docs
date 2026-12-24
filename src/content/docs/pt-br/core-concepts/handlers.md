@@ -43,10 +43,10 @@ func listUsers(w http.ResponseWriter, r *http.Request) error {
 }
 ```
 
-Handlers são registrados em qualquer `chi.Router`:
+Handlers são registrados em um `http.ServeMux`, ou em qualquer outro [router](/pt-br/core-concepts/routing#o-router):
 
 ```go
-kori.GET(r, "/users", listUsers)
+kori.GET(mux, "/users", listUsers)
 ```
 
 ## Retornando erros
@@ -95,7 +95,7 @@ kori.Redirect(w, r, http.StatusFound, "/new") // redirect
 
 | Helper                        | Content-Type       | Escreve                                        |
 | ----------------------------- | ------------------ | ---------------------------------------------- |
-| `JSON(w, status, v)`          | `application/json` | `v` codificado como JSON                       |
+| `JSON(w, status, v)`          | `application/json` | `v` codificado como JSON (`500` se não for possível) |
 | `RawJSON(w, status, data)`    | `application/json` | `data` como está, sem recodificar              |
 | `Text(w, status, s)`          | `text/plain`       | `s` como texto puro                            |
 | `NoContent(w)`                | —                  | `204 No Content`, sem corpo                    |
@@ -122,7 +122,7 @@ return kori.Redirect(w, r, http.StatusSeeOther, "/posts/"+post.ID)
 
 **Fluxo de erros explícito.** Os erros sobem naturalmente. Não há como engolir um erro acidentalmente sem ignorar explicitamente o valor de retorno.
 
-**Tratamento centralizado.** Uma única chamada a `SetErrorHandler` configura como todos os erros são renderizados. É possível trocar o formato inteiro — JSON, Problem Details, XML — em um único lugar:
+**Tratamento centralizado.** Uma única chamada a `SetErrorHandler` configura como todos os erros são renderizados. É possível trocar o formato inteiro — JSON, Problem Details, XML — em um único lugar, ou [por router](/pt-br/getting-started/error-handling#formatos-diferentes-por-router) com `kori.OnError`:
 
 ```go
 kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
@@ -138,4 +138,4 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
 
 **Menos boilerplate.** A lógica da rota permanece focada no caminho feliz. Retornos antecipados propagam erros sem escrever respostas inline.
 
-**Compatível com net/http.** Handlers Chi padrão e handlers Kori coexistem no mesmo router. A migração é incremental.
+**Compatível com net/http.** Handlers padrão e handlers Kori coexistem no mesmo router. A migração é incremental.

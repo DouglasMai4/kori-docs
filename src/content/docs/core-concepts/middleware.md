@@ -2,40 +2,40 @@
 title: Middleware
 ---
 
-Kori uses the same middleware signature as Chi and the standard library:
+Kori uses the standard `net/http` middleware signature:
 
 ```go
 type Middleware = func(http.Handler) http.Handler
 ```
 
-This is a type alias, not a new type. Any existing `net/http` or Chi middleware works with Kori without adaptation.
+This is a type alias, not a new type. Any existing `net/http` middleware works with Kori without adaptation, including the ones in Chi's [`middleware`](https://pkg.go.dev/github.com/go-chi/chi/v5/middleware) package.
 
-## Standard Chi middleware
+## Writing middleware
 
-Global middleware is registered on the Chi router with `r.Use`. It applies to all handlers — both Chi and Kori:
+A middleware receives the next handler and returns a new one. To reject a request, write the error with `kori.HandleError`, so it looks like the errors your handlers return:
 
 ```go
-r := chi.NewRouter()
-
-r.Use(middleware.RequestID)
-r.Use(middleware.Logger)
-r.Use(middleware.Recoverer)
-r.Use(middleware.Timeout(30 * time.Second))
-
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
+func requireToken(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        if r.Header.Get("Authorization") == "" {
+            kori.HandleError(w, r, kori.Unauthorized("missing token"))
+            return
+        }
+        next.ServeHTTP(w, r)
+    })
+}
 ```
 
-## Middleware in Kori
+## Where middleware runs
 
-Kori provides two ways to attach middleware below the global level: per-group and per-route.
+Middleware can wrap a group, a single route, or the whole router.
 
 ## Group-level middleware
 
 Middleware passed to `kori.Group` applies to every route registered under that group:
 
 ```go
-api := kori.Group(r, "/api", authMiddleware)
+api := kori.Group(mux, "/api", authMiddleware)
 
 kori.GET(api, "/users", listUsers)   // authMiddleware applies
 kori.POST(api, "/users", createUser) // authMiddleware applies
@@ -44,7 +44,7 @@ kori.POST(api, "/users", createUser) // authMiddleware applies
 Multiple middleware functions are passed in order:
 
 ```go
-admin := kori.Group(r, "/admin", authMiddleware, auditMiddleware)
+admin := kori.Group(mux, "/admin", authMiddleware, auditMiddleware)
 
 kori.GET(admin, "/stats", statsHandler)
 kori.DELETE(admin, "/users/{id}", deleteUser)
@@ -55,7 +55,7 @@ kori.DELETE(admin, "/users/{id}", deleteUser)
 `kori.Use` attaches middleware to a single route. It returns an [Option](/core-concepts/options) passed at registration time:
 
 ```go
-kori.DELETE(r, "/admin/users/{id}", deleteUser,
+kori.DELETE(mux, "/admin/users/{id}", deleteUser,
     kori.Use(authMiddleware, auditMiddleware),
 )
 ```
@@ -63,7 +63,7 @@ kori.DELETE(r, "/admin/users/{id}", deleteUser,
 Multiple `kori.Use` calls on the same route compose in order:
 
 ```go
-kori.POST(r, "/payments", createPayment,
+kori.POST(mux, "/payments", createPayment,
     kori.Use(authMiddleware),
     kori.Use(idempotencyMiddleware),
 )
@@ -71,29 +71,30 @@ kori.POST(r, "/payments", createPayment,
 
 ## Global middleware
 
-For middleware that must run on every request, use `r.Use` on the root Chi router:
+For middleware that must run on every request, wrap the router when you start the server. The outermost one runs first:
 
 ```go
-r := chi.NewRouter()
-r.Use(middleware.Logger)
-r.Use(middleware.Recoverer)
+http.ListenAndServe(":8080", logging(recoverer(mux)))
 ```
+
+This also covers requests that match no route: `404` and `405` responses, and CORS preflight requests. Group and route middleware never see those.
 
 ## Middleware precedence
 
 Middleware executes from outermost to innermost. The order is:
 
-1. Global (`r.Use`)
-2. Group-level (passed to `kori.Group`)
+1. Global (around the router)
+2. Group-level (passed to `kori.Group` or `kori.With`), from the parent to the nested group
 3. Route-level (`kori.Use`)
 
 ```go
-r := chi.NewRouter()
-r.Use(logMiddleware)           // 1. runs first
+mux := http.NewServeMux()
 
-api := kori.Group(r, "/api", authMiddleware)  // 2. runs second
+api := kori.Group(mux, "/api", authMiddleware) // 2. runs second
 
 kori.DELETE(api, "/users/{id}", deleteUser,
     kori.Use(auditMiddleware), // 3. runs third
 )
+
+http.ListenAndServe(":8080", logging(mux)) // 1. runs first
 ```

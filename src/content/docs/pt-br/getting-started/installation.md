@@ -5,15 +5,13 @@ title: Instalação
 ## Requisitos
 
 - Go 1.26 ou superior
-- Um router Chi (o Kori constrói sobre ele)
 
 ## Instalar
 
-Instale o Kori e o Chi:
+O Kori não traz outras dependências:
 
 ```bash
 go get github.com/douglasmai4/kori
-go get github.com/go-chi/chi/v5
 ```
 
 ## Criar um projeto
@@ -22,7 +20,6 @@ go get github.com/go-chi/chi/v5
 mkdir minha-api && cd minha-api
 go mod init minha-api
 go get github.com/douglasmai4/kori
-go get github.com/go-chi/chi/v5
 ```
 
 Crie o `main.go`:
@@ -33,18 +30,17 @@ package main
 import (
     "net/http"
 
-    "github.com/go-chi/chi/v5"
     "github.com/douglasmai4/kori"
 )
 
 func main() {
-    r := chi.NewRouter()
+    mux := http.NewServeMux()
 
-    kori.GET(r, "/health", func(w http.ResponseWriter, r *http.Request) error {
+    kori.GET(mux, "/health", func(w http.ResponseWriter, r *http.Request) error {
         return kori.Text(w, http.StatusOK, "ok")
     })
 
-    http.ListenAndServe(":8080", r)
+    http.ListenAndServe(":8080", mux)
 }
 ```
 
@@ -58,3 +54,5 @@ go run .
 curl http://localhost:8080/health
 # ok
 ```
+
+Já usa um router Chi? Continue com ele e veja [Usando o Chi](/pt-br/guides/chi). Vem do Kori v0? Veja [Migrando para a v1](/pt-br/guides/migrating-to-v1).

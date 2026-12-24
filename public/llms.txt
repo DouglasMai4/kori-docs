@@ -1,8 +1,8 @@
 # kori
 
-> Kori (`github.com/douglasmai4/kori`) is a small Go toolkit for the Chi router (`github.com/go-chi/chi/v5`), inspired by Hono. It is not a framework: it registers handlers on a normal `chi.Router`. Handlers return `error`, request binding + validation is one call, and responses are one-line helpers. `http.ResponseWriter` and `*http.Request` stay explicit. Requires Go 1.26+ and Chi v5. An optional `kori/openapi` module generates an OpenAPI 3.1 spec from the same structs.
+> Kori (`github.com/douglasmai4/kori`) is a small Go toolkit for `net/http`, inspired by Hono. It is not a framework: it registers handlers on a plain `http.ServeMux` (or on a Chi v5 router). Handlers return `error`, request binding + validation is one call, and responses are one-line helpers. `http.ResponseWriter` and `*http.Request` stay explicit. Requires Go 1.26+ and has no dependencies. An optional `kori/openapi` module generates an OpenAPI 3.1 spec from the same structs.
 
-Read this whole file before writing Kori code. The API is small; everything an agent needs to build idiomatic Kori APIs is below. Do not invent functions that are not listed here.
+Read this whole file before writing Kori code. The API is small; everything an agent needs to build idiomatic Kori APIs is below. Do not invent functions that are not listed here. This describes Kori v1; in v0.x, Kori required Chi and `kori.Group` returned a `*kori.Router`.
 
 ## Install
 
@@ -32,8 +32,6 @@ import (
 	"net/http"
 
 	"github.com/douglasmai4/kori"
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
 )
 
 type CreateUserInput struct {
@@ -59,7 +57,7 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *UserHandler) Get(w http.ResponseWriter, r *http.Request) error {
-	id := chi.URLParam(r, "id") // single param: use Chi directly
+	id := r.PathValue("id") // single param: use net/http directly
 	u, err := h.svc.Get(r.Context(), id)
 	if err != nil {
 		return kori.NotFound("user not found")
@@ -70,41 +68,48 @@ func (h *UserHandler) Get(w http.ResponseWriter, r *http.Request) error {
 func main() {
 	h := &UserHandler{svc: NewUserService()}
 
-	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.Logger, middleware.Recoverer) // global: Chi
+	mux := http.NewServeMux()
 
-	api := kori.Group(r, "/api/v1")                 // prefixed sub-router
+	api := kori.Group(mux, "/api/v1")                  // shared prefix
 	users := kori.Group(api, "/users", authMiddleware) // group middleware
 	kori.POST(users, "/", h.Create)
 	kori.GET(users, "/{id}", h.Get)
 	kori.DELETE(users, "/{id}", h.Delete, kori.Use(adminOnly)) // per-route middleware
 
-	http.ListenAndServe(":8080", r)
+	http.ListenAndServe(":8080", logging(kori.MuxErrors(mux))) // global middleware wraps the mux
 }
 ```
 
 ## API (complete)
 
 Routing:
-- `kori.GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS(r chi.Router, pattern string, h kori.Handler, opts ...kori.Option)`
-- `kori.Group(r, prefix, middlewares...) *kori.Router` - nests; embeds `chi.Router`, so Chi methods still work.
-- `kori.With(r, opts...) *kori.Router` - same prefix, applies options to every route registered on it (inherited by sub-groups). E.g. `authed := kori.With(r, kori.Use(auth))`.
+- `kori.GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS(r kori.Router, pattern string, h kori.Handler, opts ...kori.Option)`
+- `kori.Router` is an interface: `Handle(pattern string, h http.Handler)`. `*http.ServeMux`, `*kori.RouteGroup` and `chi.Router` implement it. Take `r kori.Router` in functions that register routes.
+- Patterns follow `http.ServeMux`: `/users/{id}`, `/files/{path...}`, `/{$}` for the home page only (`/` matches everything), no regex. A `GET` route also answers `HEAD`. Overlapping patterns where neither is more specific panic.
+- `kori.Group(r, prefix, middlewares...) *kori.RouteGroup` - nests. `/` in the group is the prefix without a trailing slash. Middlewares run only on matched routes, so wrap the mux for CORS and access logs.
+- `kori.With(r, opts...) *kori.RouteGroup` - same prefix, applies options to every route registered on it (inherited by sub-groups). E.g. `authed := kori.With(r, kori.Use(auth))`.
+- `group.Handle("GET /path", httpHandler)` registers a plain `http.Handler` on a group. A `*kori.RouteGroup` has no other methods.
 - `kori.Use(middlewares...) kori.Option` - middleware for one route.
+- `kori.MuxErrors(mux, onError...) http.Handler` - writes the mux's own 404/405 in Kori's error format.
 - `kori.Option func(*kori.RouteInfo)`; `RouteInfo{Method, Pattern}` plus `Set(key, val)` / `Value(key)` for custom options.
 
-Binding (decode into a non-nil struct pointer, then validate with go-playground/validator `validate` tags). Fields: scalars, `encoding.TextUnmarshaler` types (`time.Time` RFC 3339, `netip.Addr`, UUID), pointers to them, and slices (query/form). Embedded structs are bound too. A non-pointer or nil `dst` returns `kori.ErrInvalidBindTarget` (plain error, so 500 by default):
+Binding (decode into a non-nil struct pointer, then validate with `validate` tags). Fields: scalars, `encoding.TextUnmarshaler` types (`time.Time` RFC 3339, `netip.Addr`, UUID), pointers to them, and slices (query/form). Embedded structs are bound too. A non-pointer or nil `dst` returns `kori.ErrInvalidBindTarget` (plain error, so 500 by default):
 
 | Function | Source | Tag |
 | --- | --- | --- |
 | `BindJSON(r, &dst)` | JSON body (empty body = validate only) | `json` |
 | `BindQuery(r, &dst)` | query string; slices take `?t=a&t=b` | `query` |
-| `BindPath(r, &dst)` | Chi URL params | `path` |
+| `BindPath(r, &dst)` | path params (`r.PathValue`) | `path` |
 | `BindHeader(r, &dst)` | headers (case-insensitive) | `header` |
 | `BindForm(r, &dst)` | urlencoded form | `form` |
 | `BindMultipart(r, &dst)` | multipart; files as `*multipart.FileHeader` / `[]*multipart.FileHeader` | `form` |
 | `Bind(r, &dst)` | path + query + header in one struct (never the body) | `path`,`query`,`header` |
 
-Decode errors: 400. Validation errors: 422 with `details: []kori.ValidationDetail{Field, Tag, Param, Message}`, where `Field` is the tag name the client sent. Limits (call once at startup): `kori.SetMaxBodyBytes(n)` (default 4 MB), `kori.SetMaxMultipartMemory(n)` (default 32 MB).
+Decode errors: 400. Validation errors: 422 with `details: []kori.ValidationDetail{Field, Tag, Param, Message}`, where `Field` is the tag name the client sent. A number that overflows its field is a 400.
+
+Validation rules (built in, same tags as go-playground/validator): `required`, `omitempty`, `omitnil`, `min`, `max`, `len`, `gt`, `gte`, `lt`, `lte`, `eq`, `ne`, `oneof=a b 'c d'`, `email`, `url`, `uri`, `http_url`, `uuid`, `uuid3`, `uuid4`, `uuid5`, `ip`, `ipv4`, `ipv6`, `e164`, `datetime=layout`, `alpha`, `alphanum`, `numeric`, `number`, `boolean`, `lowercase`, `uppercase`, `contains`, `excludes`, `startswith`, `endswith`, `unique`, `dive`, `keys`, `endkeys`, `eqfield`, `nefield`, `gtfield`, `gtefield`, `ltfield`, `ltefield`, `required_if`, `required_unless`, `required_with`, `required_with_all`, `required_without`, `required_without_all`. `|` means OR. Slices of structs need `dive`. Any other rule panics on the first bind. `kori.SetValidator(func(v any) error)` replaces the validator.
+
+Limits: `kori.MaxBodyBytes(n)` is an option for a route or, through `kori.With`, a router; it covers JSON, forms and multipart (files included) and returns 413. `kori.MaxMultipartMemory(n)` is the same for memory use. Defaults: JSON 4 MB, urlencoded 10 MB, multipart unlimited. Process-wide: `kori.SetMaxBodyBytes(n)` (JSON only), `kori.SetMaxMultipartMemory(n)` (32 MB).
 
 Responses (each returns the write error, so use them in the `return`):
 `kori.JSON(w, status, v)`, `kori.RawJSON(w, status, []byte)`, `kori.Text(w, status, s)`, `kori.NoContent(w)` (204), `kori.Redirect(w, r, status, url)`.
@@ -113,12 +118,14 @@ Errors:
 - `kori.BadRequest` 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `UnprocessableEntity` 422, `InternalServerError` 500. Signature: `(msg string, details ...any) *kori.HTTPError`. Only the first `details` value is used.
 - `kori.NewError(status, msg, details...)` for any other status.
 - `kori.HTTPError{Status int; Message string; Details any}`.
-- `kori.SetErrorHandler(func(w, r, err error))` replaces the global error handler (envelopes, logging, i18n). `kori.GetErrorHandler()` returns the current one so you can wrap it.
+- `kori.OnError(func(w, r, err error))` is an option that sets the error handler of a route or, through `kori.With`, a router. Route > group > default.
+- `kori.SetErrorHandler(h)` replaces the default error handler (envelopes, logging, i18n). `kori.GetErrorHandler()` returns the default one so you can wrap it.
+- `kori.HandleError(w, r, err)` writes an error from a middleware with the handler of the current route.
 
 Server-Sent Events:
 ```go
 func stream(w http.ResponseWriter, r *http.Request) error {
-	sse, err := kori.NewSSEWriter(w) // ErrStreamingNotSupported if w is not an http.Flusher
+	sse, err := kori.NewSSEWriter(w) // ErrStreamingNotSupported if w cannot flush
 	if err != nil {
 		return err
 	}
@@ -134,7 +141,7 @@ func stream(w http.ResponseWriter, r *http.Request) error {
 	}
 }
 ```
-Also: `sse.Send(kori.SSEEvent{ID, Event, Data, Retry})`, `sse.SendData(s)`, `sse.Ping()` (keep-alive comment).
+Also: `sse.Send(kori.SSEEvent{ID, Event, Data, Retry})`, `sse.SendData(s)`, `sse.Ping()` (keep-alive comment). A line break in `ID` or `Event` returns `kori.ErrInvalidSSEEvent`.
 
 ## OpenAPI (optional module)
 
@@ -148,7 +155,7 @@ type TodoParams struct {
 	ID int `path:"id" validate:"required,min=1" doc:"Todo ID" example:"1"`
 }
 
-kori.GET(r, "/todos/{id}", getTodo, spec.Route(openapi.RouteConfig{
+kori.GET(mux, "/todos/{id}", getTodo, spec.Route(openapi.RouteConfig{
 	Summary:   "Get a todo",
 	Tags:      []string{"todos"},
 	Params:    &TodoParams{},                     // path/query/header tags -> parameters
@@ -156,12 +163,12 @@ kori.GET(r, "/todos/{id}", getTodo, spec.Route(openapi.RouteConfig{
 	Security:  []openapi.SecurityRequirement{openapi.Require("bearer")},
 }))
 
-r.Get("/openapi.json", spec.JSONHandler())
-r.Get("/openapi.yaml", spec.YAMLHandler())
-r.Get("/docs", spec.ScalarHandler("/openapi.json")) // Scalar UI
+mux.Handle("GET /openapi.json", spec.JSONHandler())
+mux.Handle("GET /openapi.yaml", spec.YAMLHandler())
+mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json")) // Scalar UI
 ```
 
-- `RouteConfig`: `OperationID, Summary, Description, Tags, Deprecated, Params, Body, Responses, Security, NoSecurity`. `Body` is a pointer to the JSON body type.
+- `RouteConfig`: `OperationID, Summary, Description, Tags, Deprecated, Params, Body, Responses, Security, NoSecurity`. `Body` is a pointer to the JSON body type; wrap it in `openapi.Form(&T{})` for `BindForm` or `openapi.Multipart(&T{})` for `BindMultipart`.
 - Schemas come from `json`, `validate` (required, min/max, len, email/uuid/url formats, oneof -> enum), `doc` (description) and `example` tags.
 - Shared defaults: `spec.SetGlobalSecurity(openapi.Require("bearer"))`, `spec.SetDefaultResponses(map[int]any{500: nil})`, and per router `kori.With(r, kori.Use(auth), spec.Security(...), spec.Responses(map[int]any{401: nil}))`. Precedence: spec < router < route. `NoSecurity: true` marks a public route.
 - Envelopes: `spec.SetSuccessEnvelope(Envelope[openapi.Data]{})` wraps 2xx bodies (`openapi.Data` marks the payload); `spec.SetErrorEnvelope(ErrorBody{})` documents 4xx/5xx declared as `nil`; `openapi.Raw(&T{})` opts one response out.
@@ -173,18 +180,18 @@ r.Get("/docs", spec.ScalarHandler("/openapi.json")) // Scalar UI
 - Every code path in a handler ends in `return kori.<Response>(...)`, `return kori.<Error>(...)` or `return err`. Never write to `w` and then also return an error.
 - Bind into a dedicated input struct per endpoint; put rules in `validate` tags, not in `if` chains. Use pointer fields (`*bool`, `*string`) for optional/PATCH fields and `omitempty` in `validate` for optional values.
 - Return typed client errors (`kori.NotFound`, `kori.Conflict`...) with short, safe messages. Return unexpected errors as-is so they become 500. Never put `err.Error()` from a DB or driver in a client message.
-- One path param: `chi.URLParam(r, "id")`. Several, or typed/validated ones: `BindPath` or `Bind`. `Bind` does not read the body; call `BindJSON` separately.
-- Global middleware: `r.Use(...)` on the Chi router. Prefix + middleware: `kori.Group`. One route: `kori.Use`. Shared options without a new prefix: `kori.With`.
+- One path param: `r.PathValue("id")`. Several, or typed/validated ones: `BindPath` or `Bind`. `Bind` does not read the body; call `BindJSON` separately.
+- Global middleware (logging, recovery, CORS): wrap the mux in `ListenAndServe`. Prefix + middleware: `kori.Group`. One route: `kori.Use`. Shared options without a new prefix: `kori.With`.
 - Inject dependencies through handler structs (methods as handlers) or closures returning `kori.Handler`. Keep `main.go` to wiring.
-- `SetErrorHandler`, `SetMaxBodyBytes` and `SetMaxMultipartMemory` are global. Call them once at startup, not per request.
-- Test with `net/http/httptest` through the router (`r.ServeHTTP(rec, req)`) so routing, path params, middleware and the error handler run. Decode failures into `kori.HTTPError` or `[]kori.ValidationDetail`. Called directly, handlers have no Chi route context.
-- Migrating from plain Chi: change the signature to return `error`, replace manual decode/validate/encode with Kori helpers, and register with `kori.METHOD`. Do it one handler at a time.
+- `SetErrorHandler`, `SetMaxBodyBytes`, `SetMaxMultipartMemory` and `SetValidator` are global. Call them once at startup, not per request. For one router, use the options `OnError` and `MaxBodyBytes`.
+- Test with `net/http/httptest` through the router (`mux.ServeHTTP(rec, req)`) so routing, path params, middleware and the error handler run. Decode failures into `kori.HTTPError` or `[]kori.ValidationDetail`. Called directly, handlers need `req.SetPathValue("id", "42")`.
+- Migrating from plain `net/http` or Chi: change the signature to return `error`, replace manual decode/validate/encode with Kori helpers, and register with `kori.METHOD`. Do it one handler at a time.
 
 ## Do not
 
-- Do not invent a context type or app object. There is no `kori.New()`, `kori.Context`, `c.JSON()`, `c.Bind()`, `app.Listen()` or `kori.Router.GET`. Use `chi.NewRouter()`, `kori.GET(r, ...)` and `http.ListenAndServe`.
+- Do not invent a context type or app object. There is no `kori.New()`, `kori.Context`, `c.JSON()`, `c.Bind()`, `app.Listen()`, `mux.GET()` or `group.Use()`. Use `http.NewServeMux()`, `kori.GET(mux, ...)` and `http.ListenAndServe`.
 - Do not use Gin/Echo tags (`binding:`, `param:`, `uri:`). Kori reads `json`, `query`, `path`, `header`, `form` and `validate`.
-- Do not wrap Chi or hide it. Kori is additive. Chi routing, `chi.URLParam`, `r.Mount` and Chi middleware all keep working.
+- Do not add Chi or go-playground/validator just to use Kori. If the project already uses Chi, keep it: `kori.GET(r, ...)` works on a `chi.Router`, `r.PathValue` is filled, and Chi's `NotFound`/`MethodNotAllowed` hooks replace `kori.MuxErrors`.
 - Do not call `w.WriteHeader` before a `kori.*` response helper. The helper sets the status.
 
 ## Docs
@@ -206,6 +213,9 @@ r.Get("/docs", spec.ScalarHandler("/openapi.json")) // Scalar UI
 - [Streaming / SSE](https://kori.douglasmaia.dev.br/guides/streaming/)
 - [Custom error responses](https://kori.douglasmaia.dev.br/guides/custom-errors/)
 - [Testing](https://kori.douglasmaia.dev.br/guides/testing/)
+- [CORS](https://kori.douglasmaia.dev.br/guides/cors/)
+- [Using Chi](https://kori.douglasmaia.dev.br/guides/chi/)
+- [Migrating to v1](https://kori.douglasmaia.dev.br/guides/migrating-to-v1/): what changed since v0.7
 - [OpenAPI schemas](https://kori.douglasmaia.dev.br/openapi/schemas/) · [Security](https://kori.douglasmaia.dev.br/openapi/security/) · [Envelopes](https://kori.douglasmaia.dev.br/openapi/envelopes/)
 - [Comparison with Gin, Echo, Fiber, Huma](https://kori.douglasmaia.dev.br/introduction/comparison/)
 - [Release notes](https://kori.douglasmaia.dev.br/release-notes/): what changed in each version of `kori` and `kori/openapi`

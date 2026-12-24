@@ -5,7 +5,7 @@
 <h1 align="center">kori docs</h1>
 
 <p align="center">
-  Documentation and website for <a href="https://github.com/douglasmai4/kori">Kori</a>, a Go toolkit for Chi.<br />
+  Documentation and website for <a href="https://github.com/douglasmai4/kori">Kori</a>, a Go toolkit for net/http.<br />
   <a href="https://kori.douglasmaia.dev.br">kori.douglasmaia.dev.br</a>
 </p>
 
@@ -75,7 +75,7 @@ release:
       summary: One sentence for the list.
 ```
 
-To prepare a release before it ships, set `draft: true` and leave the page out of the `sidebar`. Drafts appear in `bun run dev` and are left out of the production build.
+While a version is not released, leave its `date` out: the pages show "Unreleased" and hide the GitHub link. To keep a page out of production until it ships, set `draft: true` and leave the page out of the `sidebar`. Drafts appear in `bun run dev` and are left out of the production build.
 
 ## Design
 

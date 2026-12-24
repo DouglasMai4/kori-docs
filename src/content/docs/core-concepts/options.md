@@ -2,7 +2,7 @@
 title: Options
 ---
 
-Options are Kori's extension mechanism. They run at route registration time and can read or modify route metadata before the handler is registered with Chi.
+Options are Kori's extension mechanism. They run at route registration time and can read or modify route metadata before the handler is registered on the router.
 
 ## What are Options?
 
@@ -24,8 +24,8 @@ type RouteInfo struct {
 Every call to `kori.GET`, `kori.POST`, and similar functions accepts a variadic `...Option` as its last argument. Before registering the handler, Kori calls each option in order:
 
 ```go
-kori.GET(r, "/users", listUsers, optionA, optionB, optionC)
-//                                 ↑ called with RouteInfo{Method: "GET", Pattern: "/users"}
+kori.GET(mux, "/users", listUsers, optionA, optionB, optionC)
+//                                   ↑ called with RouteInfo{Method: "GET", Pattern: "/users"}
 ```
 
 ## Why Options exist
@@ -39,22 +39,22 @@ This design avoids two common alternatives:
 
 With Options, the declaration of a route and all its associated metadata live in one place.
 
-## The built-in option: `Use`
+## Built-in options
 
-`kori.Use` is the only built-in Option. It attaches middleware to a specific route:
+| Option | Effect |
+| --- | --- |
+| `kori.Use(middlewares...)` | Attaches [middleware](/core-concepts/middleware) |
+| `kori.OnError(handler)` | Sets the [error handler](/getting-started/error-handling#different-formats-per-router) |
+| `kori.MaxBodyBytes(n)` | Limits the [request body](/getting-started/request-binding#body-limits) read by the `Bind*` functions |
+| `kori.MaxMultipartMemory(n)` | Sets how much of a multipart body stays in memory |
 
-```go
-func Use(middlewares ...Middleware) Option {
-    return func(ri *RouteInfo) {
-        ri.middlewares = append(ri.middlewares, middlewares...)
-    }
-}
-```
-
-Usage:
+They all work on a single route, or on every route of a router with `kori.With`:
 
 ```go
-kori.GET(r, "/admin/stats", statsHandler, kori.Use(authMiddleware))
+api := kori.With(mux, kori.OnError(writeAPIError), kori.MaxBodyBytes(1<<20))
+
+kori.GET(api, "/admin/stats", statsHandler, kori.Use(authMiddleware))
+kori.POST(api, "/avatar", uploadAvatar, kori.MaxBodyBytes(20<<20)) // overrides the 1 MB
 ```
 
 ## Extending Kori
@@ -70,7 +70,7 @@ func LogRoute(logger *slog.Logger) kori.Option {
     }
 }
 
-kori.GET(r, "/users", listUsers, LogRoute(logger))
+kori.GET(mux, "/users", listUsers, LogRoute(logger))
 ```
 
 Because `Option` is a plain function type, options compose without any framework support:
@@ -108,7 +108,7 @@ Schema generation, parameter extraction, and security requirements all live outs
 Multiple options on a single route are independent and all execute, in order:
 
 ```go
-kori.POST(r, "/users", createUser,
+kori.POST(mux, "/users", createUser,
     kori.Use(authMiddleware),
     LogRoute(logger),
 )
@@ -121,7 +121,7 @@ kori.POST(r, "/users", createUser,
 Pass options to `kori.With` and every route registered on the returned router receives them, before its own options. See [Groups](/core-concepts/groups#default-options).
 
 ```go
-authed := kori.With(r, kori.Use(authMiddleware), LogRoute(logger))
+authed := kori.With(mux, kori.Use(authMiddleware), LogRoute(logger))
 
 kori.GET(authed, "/me", me)           // both options apply
 kori.GET(authed, "/users", listUsers) // both options apply
@@ -151,7 +151,7 @@ func LogRoute(logger *slog.Logger) kori.Option {
     }
 }
 
-billing := kori.With(r, Tag("billing"))
+billing := kori.With(mux, Tag("billing"))
 kori.GET(billing, "/invoices", listInvoices, LogRoute(logger)) // tag=billing
 ```
 

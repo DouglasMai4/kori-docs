@@ -20,7 +20,7 @@ func jobProgress(w http.ResponseWriter, r *http.Request) error {
         return err // ErrStreamingNotSupported → 500
     }
 
-    updates := jobs.Subscribe(chi.URLParam(r, "id"))
+    updates := jobs.Subscribe(r.PathValue("id"))
     ticker := time.NewTicker(15 * time.Second)
     defer ticker.Stop()
 
@@ -43,7 +43,7 @@ func jobProgress(w http.ResponseWriter, r *http.Request) error {
     }
 }
 
-kori.GET(r, "/jobs/{id}/progress", jobProgress)
+kori.GET(mux, "/jobs/{id}/progress", jobProgress)
 ```
 
 Three habits make streams robust:

@@ -2,10 +2,10 @@
 title: Error Handling
 ---
 
-The most visible difference between a Kori handler and a plain Chi handler is the return type.
+The most visible difference between a Kori handler and a plain `net/http` handler is the return type.
 
 ```go
-// plain Chi
+// plain net/http
 func handler(w http.ResponseWriter, r *http.Request) { ... }
 
 // Kori
@@ -18,7 +18,7 @@ Return any `error` from a handler. Kori intercepts it and writes the response.
 
 ```go
 func getUser(w http.ResponseWriter, r *http.Request) error {
-    user, err := db.Find(chi.URLParam(r, "id"))
+    user, err := db.Find(r.PathValue("id"))
     if err != nil {
         return kori.NotFound("user not found")
     }
@@ -52,7 +52,7 @@ All of them accept an optional second argument for structured details:
 
 ```go
 return kori.NotFound("user not found", map[string]string{
-    "id": chi.URLParam(r, "id"),
+    "id": r.PathValue("id"),
 })
 
 return kori.NewError(http.StatusTooManyRequests, "rate limit exceeded", map[string]int{
@@ -124,9 +124,33 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
 })
 ```
 
-## Wrapping the current handler
+## Different formats per router
 
-`kori.GetErrorHandler` returns the handler currently in use. Use it to add behavior around the existing one — logging, metrics, tracing — instead of reimplementing the response format:
+`SetErrorHandler` is the default of the whole process. `kori.OnError` sets the error handler of a router, group or route, so an API and a website can share a binary:
+
+```go
+api := kori.With(mux, kori.OnError(writeAPIError))
+web := kori.With(mux, kori.OnError(renderErrorPage))
+
+kori.GET(api, "/api/users/{id}", getUser)
+kori.GET(web, "/users/{id}", userPage)
+```
+
+The most specific one wins: the route, then the group, then the default. In a middleware, report errors with `kori.HandleError(w, r, err)`, which uses the handler of the current route.
+
+## Unmatched routes
+
+Requests that match no route never reach a Kori handler, so `http.ServeMux` answers `404` and `405` in plain text. Wrap the mux with `kori.MuxErrors` to write them in the same format as your other errors:
+
+```go
+http.ListenAndServe(":8080", kori.MuxErrors(mux))
+```
+
+It uses the default error handler, or the one you pass as the second argument. On Chi, use [Chi's own hooks](/guides/chi#404-and-405-responses).
+
+## Wrapping the default handler
+
+`kori.GetErrorHandler` returns the default handler. Use it to add behavior around the existing one — logging, metrics, tracing — instead of reimplementing the response format:
 
 ```go
 base := kori.GetErrorHandler()

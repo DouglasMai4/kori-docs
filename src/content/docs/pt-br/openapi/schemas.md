@@ -27,25 +27,30 @@ As mesmas tags que você escreve para binding e validação orientam o schema vo
 
 ## Validação → schema
 
-A reflexão lê cada regra `validate` e traduz as que têm equivalente no JSON schema. Regras de comprimento e faixa se aplicam de forma diferente a strings e números:
+A reflexão lê cada regra `validate` e traduz as que têm equivalente no JSON schema. Regras de comprimento e faixa se aplicam de forma diferente a strings, números e slices:
 
 | tag validate | Saída no schema |
 | --- | --- |
 | `required` | Campo adicionado ao array `required` do schema |
-| `min=3` (string) | `minLength: 3` |
-| `max=100` (string) | `maxLength: 100` |
-| `min=1` (numérico) | `minimum: 1` |
-| `max=100` (numérico) | `maximum: 100` |
+| `min=3`, `gte=3` (string) | `minLength: 3` |
+| `max=100`, `lte=100` (string) | `maxLength: 100` |
+| `min=1`, `gte=1` (numérico) | `minimum: 1` |
+| `max=100`, `lte=100` (numérico) | `maximum: 100` |
 | `gt=0` (numérico) | `exclusiveMinimum: 0` |
 | `lt=100` (numérico) | `exclusiveMaximum: 100` |
 | `len=10` (string) | `minLength: 10, maxLength: 10` |
+| `min=1,max=10` (slice) | `minItems: 1, maxItems: 10` |
+| `unique` (slice) | `uniqueItems: true` |
+| `dive,max=30` | As regras depois de `dive` se aplicam a `items` |
 | `email` | `format: email` |
 | `uuid`, `uuid3`, `uuid4`, `uuid5` | `format: uuid` |
 | `url`, `uri`, `http_url` | `format: uri` |
-| `datetime` | `format: date-time` |
+| `ipv4`, `ipv6` | `format: ipv4`, `format: ipv6` |
+| `datetime=2006-01-02` | `format: date` |
+| `datetime=2006-01-02T15:04:05Z07:00` | `format: date-time` |
 | `oneof=a b c` | `enum: ["a", "b", "c"]` |
 
-Regras que o gerador não reconhece são ignoradas, então suas tags de validação podem carregar qualquer regra que o Kori valide apenas as relevantes para o schema aparecem na especificação.
+Regras sem equivalente, como `eqfield`, ficam fora da especificação. O Kori continua validando-as.
 
 ## Obrigatório e nullable
 
@@ -61,7 +66,7 @@ type UpdateTodoBody struct {
 
 ## Tipos
 
-Tipos Go mapeiam para schemas como você esperaria: inteiros viram `integer` (com formatos `int32`/`int64`), floats viram `number`, `bool` vira `boolean`, slices viram `array` com um schema `items`, e maps viram um `object` com `additionalProperties`. Structs aninhadas são registradas e referenciadas como qualquer outro schema nomeado.
+Tipos Go mapeiam para schemas como você esperaria: inteiros viram `integer` (com formatos `int32`/`int64`, sendo `int64` para `int`), floats viram `number`, `bool` vira `boolean`, slices viram `array` com um schema `items`, e maps viram um `object` cujo `additionalProperties` descreve o tipo dos valores. Structs aninhadas são registradas e referenciadas como qualquer outro schema nomeado.
 
 Alguns tipos padrão têm um formato de transmissão que não corresponde à sua representação Go, então o gerador emite um schema fixo para eles em vez de refletir seus campos:
 
@@ -72,6 +77,10 @@ Alguns tipos padrão têm um formato de transmissão que não corresponde à sua
 | `net.IP` | `string`, `format: ipv4` |
 | `encoding/json.RawMessage` | sem tipo (qualquer JSON) |
 | `github.com/google/uuid.UUID` | `string`, `format: uuid` |
+
+## Nomes dos schemas
+
+Um schema recebe o nome do seu tipo Go. Quando dois pacotes têm um tipo com o mesmo nome, o primeiro documentado fica com o nome curto e os outros recebem o pacote na frente: `User` e `admin_User`.
 
 ## Structs embutidas e genéricos
 

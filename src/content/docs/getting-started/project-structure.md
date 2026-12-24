@@ -37,8 +37,6 @@ package main
 import (
     "net/http"
 
-    "github.com/go-chi/chi/v5"
-    "github.com/go-chi/chi/v5/middleware"
     "github.com/douglasmai4/kori"
 
     "my-api/internal/handler"
@@ -51,17 +49,15 @@ func main() {
     userSvc  := service.NewUserService(userRepo)
     userH    := handler.NewUserHandler(userSvc)
 
-    r := chi.NewRouter()
-    r.Use(middleware.Logger)
-    r.Use(middleware.Recoverer)
+    mux := http.NewServeMux()
 
-    api := kori.Group(r, "/api/v1")
+    api := kori.Group(mux, "/api/v1")
     kori.GET(api, "/users",      userH.List)
     kori.POST(api, "/users",     userH.Create)
     kori.GET(api, "/users/{id}", userH.Get)
     kori.DELETE(api, "/users/{id}", userH.Delete)
 
-    http.ListenAndServe(":8080", r)
+    http.ListenAndServe(":8080", mux)
 }
 ```
 
@@ -73,7 +69,6 @@ package handler
 import (
     "net/http"
 
-    "github.com/go-chi/chi/v5"
     "github.com/douglasmai4/kori"
 
     "my-api/internal/service"
@@ -101,7 +96,7 @@ func (h *UserHandler) List(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *UserHandler) Get(w http.ResponseWriter, r *http.Request) error {
-    id := chi.URLParam(r, "id")
+    id := r.PathValue("id")
     user, err := h.svc.Get(r.Context(), id)
     if err != nil {
         return kori.NotFound("user not found")
@@ -122,7 +117,7 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *UserHandler) Delete(w http.ResponseWriter, r *http.Request) error {
-    id := chi.URLParam(r, "id")
+    id := r.PathValue("id")
     if err := h.svc.Delete(r.Context(), id); err != nil {
         return kori.NotFound("user not found")
     }

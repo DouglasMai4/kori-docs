@@ -2,7 +2,7 @@
 title: Options
 ---
 
-Options são o mecanismo de extensão do Kori. Elas executam no momento do registro da rota e podem ler ou modificar os metadados da rota antes que o handler seja registrado no Chi.
+Options são o mecanismo de extensão do Kori. Elas executam no momento do registro da rota e podem ler ou modificar os metadados da rota antes que o handler seja registrado no router.
 
 ## O que são Options?
 
@@ -24,8 +24,8 @@ type RouteInfo struct {
 Toda chamada a `kori.GET`, `kori.POST` e similares aceita um `...Option` variádico como último argumento. Antes de registrar o handler, o Kori chama cada option em ordem:
 
 ```go
-kori.GET(r, "/users", listUsers, optionA, optionB, optionC)
-//                                 ↑ chamada com RouteInfo{Method: "GET", Pattern: "/users"}
+kori.GET(mux, "/users", listUsers, optionA, optionB, optionC)
+//                                   ↑ chamada com RouteInfo{Method: "GET", Pattern: "/users"}
 ```
 
 ## Por que Options existem
@@ -39,22 +39,22 @@ Esse design evita duas alternativas comuns:
 
 Com Options, a declaração de uma rota e todos os seus metadados associados ficam em um único lugar.
 
-## A option nativa: `Use`
+## Options nativas
 
-`kori.Use` é a única Option nativa. Ela anexa middlewares a uma rota específica:
+| Option | Efeito |
+| --- | --- |
+| `kori.Use(middlewares...)` | Anexa [middlewares](/pt-br/core-concepts/middleware) |
+| `kori.OnError(handler)` | Define o [handler de erro](/pt-br/getting-started/error-handling#formatos-diferentes-por-router) |
+| `kori.MaxBodyBytes(n)` | Limita o [corpo da requisição](/pt-br/getting-started/request-binding#limites-de-corpo) lido pelas funções `Bind*` |
+| `kori.MaxMultipartMemory(n)` | Define quanto de um corpo multipart fica em memória |
 
-```go
-func Use(middlewares ...Middleware) Option {
-    return func(ri *RouteInfo) {
-        ri.middlewares = append(ri.middlewares, middlewares...)
-    }
-}
-```
-
-Uso:
+Todas funcionam em uma única rota, ou em toda rota de um router com `kori.With`:
 
 ```go
-kori.GET(r, "/admin/stats", statsHandler, kori.Use(authMiddleware))
+api := kori.With(mux, kori.OnError(writeAPIError), kori.MaxBodyBytes(1<<20))
+
+kori.GET(api, "/admin/stats", statsHandler, kori.Use(authMiddleware))
+kori.POST(api, "/avatar", uploadAvatar, kori.MaxBodyBytes(20<<20)) // sobrescreve o 1 MB
 ```
 
 ## Estendendo o Kori
@@ -70,7 +70,7 @@ func LogRoute(logger *slog.Logger) kori.Option {
     }
 }
 
-kori.GET(r, "/users", listUsers, LogRoute(logger))
+kori.GET(mux, "/users", listUsers, LogRoute(logger))
 ```
 
 Como `Option` é um tipo de função simples, as options se compõem sem suporte algum do framework:
@@ -108,7 +108,7 @@ Geração de schemas, extração de parâmetros e requisitos de segurança vivem
 Múltiplas options em uma única rota são independentes e todas executam, em ordem:
 
 ```go
-kori.POST(r, "/users", createUser,
+kori.POST(mux, "/users", createUser,
     kori.Use(authMiddleware),
     LogRoute(logger),
 )
@@ -121,7 +121,7 @@ kori.POST(r, "/users", createUser,
 Passe options para `kori.With` e toda rota registrada no router retornado as recebe, antes das suas próprias options. Veja [Grupos](/pt-br/core-concepts/groups#options-padrão).
 
 ```go
-authed := kori.With(r, kori.Use(authMiddleware), LogRoute(logger))
+authed := kori.With(mux, kori.Use(authMiddleware), LogRoute(logger))
 
 kori.GET(authed, "/me", me)           // as duas options se aplicam
 kori.GET(authed, "/users", listUsers) // as duas options se aplicam
@@ -151,7 +151,7 @@ func LogRoute(logger *slog.Logger) kori.Option {
     }
 }
 
-billing := kori.With(r, Tag("billing"))
+billing := kori.With(mux, Tag("billing"))
 kori.GET(billing, "/invoices", listInvoices, LogRoute(logger)) // tag=billing
 ```
 

@@ -2,18 +2,18 @@
 title: Groups
 ---
 
-`kori.Group` creates a sub-router with a shared URL prefix and optional middleware.
+`kori.Group` returns a router with a shared URL prefix and optional middleware.
 
 ## Creating groups
 
 ```go
-func Group(r chi.Router, prefix string, middlewares ...Middleware) *kori.Router
+func Group(r Router, prefix string, middlewares ...Middleware) *RouteGroup
 ```
 
-Pass a `chi.Router` and a prefix. The returned `*kori.Router` embeds `chi.Router`, so it is a valid router for further registrations and nesting.
+Pass a [router](/core-concepts/routing#the-router) and a prefix. The returned `*kori.RouteGroup` is a router too, so you can register routes and nest groups on it. It adds nothing to the mux by itself: each route is registered with its full path.
 
 ```go
-api := kori.Group(r, "/api")
+api := kori.Group(mux, "/api")
 
 kori.GET(api, "/users", listUsers)    // GET /api/users
 kori.POST(api, "/users", createUser)  // POST /api/users
@@ -24,9 +24,9 @@ kori.POST(api, "/users", createUser)  // POST /api/users
 Routes registered on a group inherit its prefix automatically:
 
 ```go
-r := chi.NewRouter()
+mux := http.NewServeMux()
 
-api      := kori.Group(r, "/api")
+api      := kori.Group(mux, "/api")
 users    := kori.Group(api, "/users")
 products := kori.Group(api, "/products")
 
@@ -38,31 +38,37 @@ kori.GET(products, "/", listProducts)    // GET /api/products
 kori.GET(products, "/{id}", getProduct) // GET /api/products/{id}
 ```
 
+The root of a group, `/`, is the prefix without a trailing slash: `/api/users/` is a different path and returns `404`.
+
 ## Shared middleware
 
 Middleware passed to `Group` applies to every route in that group, and is inherited by any nested group:
 
 ```go
-api := kori.Group(r, "/api", authMiddleware, logMiddleware)
+api := kori.Group(mux, "/api", authMiddleware, logMiddleware)
 
 kori.GET(api, "/users", listUsers)   // authMiddleware + logMiddleware apply
 kori.POST(api, "/users", createUser) // authMiddleware + logMiddleware apply
 ```
+
+Middleware and options of the parent run before those of the nested group.
+
+:::note
+Group middleware runs only for the group's routes, not for unmatched paths under the prefix. Anything that must see every request, such as [CORS](/guides/cors) or access logs, belongs [around the router](/core-concepts/middleware#global-middleware).
+:::
 
 ## Organizing APIs
 
 Groups compose naturally with nesting. A common pattern is a public API alongside a protected admin section:
 
 ```go
-r := chi.NewRouter()
-r.Use(middleware.Logger)
-r.Use(middleware.Recoverer)
+mux := http.NewServeMux()
 
 // Public routes
-kori.GET(r, "/health", healthCheck)
+kori.GET(mux, "/health", healthCheck)
 
 // Authenticated API
-api := kori.Group(r, "/api", authMiddleware)
+api := kori.Group(mux, "/api", authMiddleware)
 
 kori.GET(api, "/todos", listTodos)
 kori.POST(api, "/todos", createTodo)
@@ -94,11 +100,11 @@ DELETE /api/admin/users/{id} → authMiddleware + adminOnlyMiddleware
 `kori.With` returns a router that applies [options](/core-concepts/options) to every route registered on it. It keeps the prefix of the router it wraps, so it adds behavior without adding a path segment:
 
 ```go
-func With(r chi.Router, opts ...Option) *kori.Router
+func With(r Router, opts ...Option) *RouteGroup
 ```
 
 ```go
-api    := kori.Group(r, "/api")
+api    := kori.Group(mux, "/api")
 authed := kori.With(api, kori.Use(authMiddleware))
 
 kori.GET(api, "/health", healthCheck)  // GET /api/health, public

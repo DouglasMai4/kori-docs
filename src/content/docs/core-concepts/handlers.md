@@ -43,10 +43,10 @@ func listUsers(w http.ResponseWriter, r *http.Request) error {
 }
 ```
 
-Handlers are registered on any `chi.Router`:
+Handlers are registered on an `http.ServeMux`, or on any other [router](/core-concepts/routing#the-router):
 
 ```go
-kori.GET(r, "/users", listUsers)
+kori.GET(mux, "/users", listUsers)
 ```
 
 ## Returning errors
@@ -95,7 +95,7 @@ kori.Redirect(w, r, http.StatusFound, "/new") // redirect
 
 | Helper                            | Content-Type                | Writes                                     |
 | --------------------------------- | --------------------------- | ------------------------------------------ |
-| `JSON(w, status, v)`              | `application/json`          | `v` encoded as JSON                        |
+| `JSON(w, status, v)`              | `application/json`          | `v` encoded as JSON (`500` if it cannot be) |
 | `RawJSON(w, status, data)`        | `application/json`          | `data` written as-is, without re-encoding  |
 | `Text(w, status, s)`              | `text/plain`                | `s` as plain text                          |
 | `NoContent(w)`                    | —                           | `204 No Content`, no body                  |
@@ -122,7 +122,7 @@ return kori.Redirect(w, r, http.StatusSeeOther, "/posts/"+post.ID)
 
 **Explicit error flow.** Errors bubble up naturally. There is no way to accidentally swallow an error without explicitly ignoring the return value.
 
-**Centralized handling.** One `SetErrorHandler` call configures how all errors are rendered. You can swap the entire error format — JSON, Problem Details, XML — in one place:
+**Centralized handling.** One `SetErrorHandler` call configures how all errors are rendered. You can swap the entire error format — JSON, Problem Details, XML — in one place, or [per router](/getting-started/error-handling#different-formats-per-router) with `kori.OnError`:
 
 ```go
 kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
@@ -138,4 +138,4 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
 
 **Less boilerplate.** Route logic stays focused on the happy path. Early returns propagate errors up without writing responses inline.
 
-**Compatible with net/http.** Standard Chi handlers and Kori handlers coexist on the same router. Migration is incremental.
+**Compatible with net/http.** Standard handlers and Kori handlers coexist on the same router. Migration is incremental.

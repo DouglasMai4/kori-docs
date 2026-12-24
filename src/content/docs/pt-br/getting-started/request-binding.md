@@ -32,11 +32,7 @@ curl -X POST http://localhost:8080/posts \
   -d '{"title":"Olá","body":"Mundo","priority":"high"}'
 ```
 
-O tamanho máximo padrão do corpo é 4 MB. Corpos maiores são rejeitados com `413 Payload Too Large`. Sobrescreva na inicialização:
-
-```go
-kori.SetMaxBodyBytes(16 << 20) // 16 MB
-```
+O tamanho máximo padrão do corpo é 4 MB. Corpos maiores são rejeitados com `413 Payload Too Large`. Veja [Limites de corpo](#limites-de-corpo) para mudar isso.
 
 ## Query parameters
 
@@ -66,7 +62,7 @@ curl "http://localhost:8080/posts?page=2&page_size=20&q=kori&tags=go,api"
 
 ## Parâmetros de path
 
-`BindPath` decodifica parâmetros de URL do Chi usando tags `path`.
+`BindPath` decodifica parâmetros de path usando tags `path`.
 
 ```go
 type PostParams struct {
@@ -84,7 +80,7 @@ func getPost(w http.ResponseWriter, r *http.Request) error {
 ```
 
 :::tip
-Para um único parâmetro de path sem validação, `chi.URLParam(r, "id")` é mais simples.
+Para um único parâmetro de path sem validação, `r.PathValue("id")` é mais simples.
 :::
 
 ## Headers
@@ -200,17 +196,37 @@ func uploadGallery(w http.ResponseWriter, r *http.Request) error {
 }
 ```
 
-A memória máxima padrão para parsing multipart é 32 MB. Sobrescreva na inicialização:
+## Limites de corpo
+
+| Corpo | Limite padrão |
+|---|---|
+| JSON | 4 MB |
+| Formulário URL-encoded | 10 MB, e um maior retorna `400` |
+| Multipart | Nenhum. Até 32 MB ficam em memória e o restante vai para arquivos temporários |
+
+`kori.MaxBodyBytes` define o limite de um router, grupo ou rota, para qualquer tipo de corpo, incluindo os arquivos enviados. Um corpo maior retorna `413`:
 
 ```go
-kori.SetMaxMultipartMemory(64 << 20) // 64 MB
+api := kori.With(mux, kori.MaxBodyBytes(1<<20)) // 1 MB
+
+kori.POST(api, "/users", createUser)
+kori.POST(api, "/avatar", uploadAvatar, kori.MaxBodyBytes(20<<20)) // 20 MB
 ```
+
+`kori.MaxMultipartMemory` muda quanto de um corpo multipart fica em memória. Para mudar os padrões do processo inteiro, chame estas funções uma vez na inicialização:
+
+```go
+kori.SetMaxBodyBytes(16 << 20)       // só corpos JSON
+kori.SetMaxMultipartMemory(64 << 20)
+```
+
+Os limites valem para as funções `Bind*`. Se um handler lê `r.Body` por conta própria, use `http.MaxBytesReader`.
 
 ## Tipos suportados
 
 Todas as funções `Bind*` suportam os seguintes tipos de campo:
 
-`string`, `int` / `int8–64`, `uint` / `uint8–64`, `float32` / `float64`, `bool`, qualquer tipo que implemente `encoding.TextUnmarshaler` (`time.Time` em RFC 3339, `netip.Addr`, tipos de UUID), ponteiros para qualquer um desses, e slices `[]T` (query e form apenas).
+`string`, `int` / `int8–64`, `uint` / `uint8–64`, `float32` / `float64`, `bool`, qualquer tipo que implemente `encoding.TextUnmarshaler` (`time.Time` em RFC 3339, `netip.Addr`, tipos de UUID), ponteiros para qualquer um desses, e slices `[]T` (query e form apenas). Um número que não cabe no tipo, como `300` em um `int8`, retorna `400`.
 
 Campos de structs embutidas também são preenchidos:
 

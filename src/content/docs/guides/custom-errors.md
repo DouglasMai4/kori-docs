@@ -3,7 +3,7 @@ title: Custom error responses
 description: Replace the default error format, log unexpected errors, and map domain errors to HTTP status codes.
 ---
 
-Every error a Kori handler returns passes through one function: the error handler. Replace it once and the whole API changes shape.
+Every error a Kori handler returns passes through one function: the error handler. Replace it once and the whole API changes shape, or set one per router.
 
 ## The default
 
@@ -17,7 +17,7 @@ Out of the box, `*HTTPError` values are written as JSON with their status, and a
 
 ## Logging unexpected errors
 
-The most common customization keeps the format and adds logging for anything that is not an `HTTPError`. Wrap the current handler instead of rewriting it:
+The most common customization keeps the format and adds logging for anything that is not an `HTTPError`. Wrap the default handler instead of rewriting it:
 
 ```go
 func main() {
@@ -86,6 +86,31 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
     })
 })
 ```
+
+## One format per router
+
+`SetErrorHandler` changes the default of the whole process. When one binary serves two audiences, give each router its own handler with `kori.OnError`:
+
+```go
+api := kori.With(kori.Group(mux, "/api"), kori.OnError(writeProblem))
+web := kori.With(mux, kori.OnError(renderErrorPage))
+
+kori.GET(api, "/users/{id}", getUser) // application/problem+json
+kori.GET(web, "/users/{id}", userPage) // HTML
+```
+
+A route can override its router, and nested groups inherit it. Middlewares follow the same choice when they report errors with `kori.HandleError`.
+
+## 404 and 405 from the router
+
+`http.ServeMux` answers requests that match no route in plain text. `kori.MuxErrors` sends those responses to an error handler too:
+
+```go
+http.ListenAndServe(":8080", kori.MuxErrors(mux))               // default handler
+http.ListenAndServe(":8080", kori.MuxErrors(mux, writeProblem)) // or your own
+```
+
+A `404` or `405` returned by your own handlers is not affected. If the mux has a `/` route, it matches everything and there is nothing left for `MuxErrors` to do.
 
 :::caution
 `SetErrorHandler` is global. Call it once during startup, before the server begins accepting requests.

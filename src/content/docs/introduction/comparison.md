@@ -19,19 +19,19 @@ This page helps you understand where Kori fits relative to the tools you may alr
 | OpenAPI 3.1 spec generation                       |          |     | ✓ _(via `kori/openapi`)_ |
 | SSE support                                       |          |     |            ✓             |
 
-Chi already handles routing and middleware. Kori adds the layer above: binding, validation, error handling, and response writing.
+Kori does not route requests itself: it registers your handlers on `http.ServeMux` or on [Chi](/guides/chi), and adds the layer above: groups, binding, validation, error handling, and response writing.
 
 ## Kori vs. full-stack frameworks
 
-Many Go HTTP frameworks replace `net/http` entirely. Kori does not.
+Many Go HTTP frameworks replace the `net/http` handler signature. Kori keeps it and adds a return value.
 
-| Solution                                | Replaces `net/http` | Built on Chi |
-| --------------------------------------- | :-----------------: | :----------: |
-| [Gin](https://github.com/gin-gonic/gin) |         Yes         |      No      |
-| [Echo](https://echo.labstack.com)       |         Yes         |      No      |
-| [Fiber](https://gofiber.io)             |         Yes         |      No      |
-| [Chi](https://github.com/go-chi/chi)    |         No          |      —       |
-| **Kori**                                |       **No**        |   **Yes**    |
+| Solution                                | Handler receives                       | Own `Context` type |
+| --------------------------------------- | -------------------------------------- | :----------------: |
+| [Gin](https://github.com/gin-gonic/gin) | `*gin.Context`                         |        Yes         |
+| [Echo](https://echo.labstack.com)       | Echo's `Context`                       |        Yes         |
+| [Fiber](https://gofiber.io)             | Fiber's `Ctx`                          |        Yes         |
+| [Chi](https://github.com/go-chi/chi)    | `http.ResponseWriter`, `*http.Request` |         No         |
+| **Kori**                                | `http.ResponseWriter`, `*http.Request` |       **No**       |
 
 Gin, Echo, and Fiber provide their own `Context` types, their own handler signatures, and their own middleware ecosystems. Switching to them means rewriting handlers and migrating middleware.
 
@@ -41,7 +41,7 @@ Kori handlers are standard `net/http` handlers with one extra return value. Any 
 
 **Kori is a good fit if you:**
 
-- Already use Chi and want to reduce handler boilerplate
+- Already use `net/http` or Chi and want to reduce handler boilerplate
 - Want error-returning handlers without adopting a full framework
 - Need request binding and validation without a custom context type
 - Want OpenAPI spec generation that lives next to your routes
@@ -49,12 +49,10 @@ Kori handlers are standard `net/http` handlers with one extra return value. Any 
 
 **Kori may not be the right choice if you:**
 
-- Need features like built-in templating, session management, or WebSocket support (use Chi middleware or other packages directly)
+- Need features like built-in templating, session management, or WebSocket support (use other packages directly)
 - Are starting from scratch and prefer an opinionated full-stack framework
 - Work in a codebase where Gin, Echo, or Fiber is already the standard
 
-## If you already like Chi, Kori is designed to enhance it — not replace it.
+## Adopt it one handler at a time
 
-Chi handles routing. Kori handles the rest. Both stay out of the way of `net/http`.
-
-You can adopt Kori incrementally — one handler at a time — without migrating your entire application.
+Kori handlers and plain `http.Handler`s share the same router, so you can convert one handler, keep the rest, and never migrate the whole application at once.

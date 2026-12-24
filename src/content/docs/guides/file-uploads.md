@@ -29,7 +29,7 @@ type GalleryInput struct {
 func updateProfile(w http.ResponseWriter, r *http.Request) error {
     var in ProfileInput
     if err := kori.BindMultipart(r, &in); err != nil {
-        return err // 400 on malformed form, 422 on validation
+        return err // 400 on malformed form, 413 over the limit, 422 on validation
     }
 
     if in.Avatar.Size > 2<<20 {
@@ -76,14 +76,21 @@ func store(fh *multipart.FileHeader) (string, error) {
 
 ## Limits
 
-Multipart parsing keeps up to 32 MB in memory by default and spills the rest to temporary files. Lower it at startup when your service handles small files only:
+Multipart bodies have no size limit by default. Set one on the upload route with `kori.MaxBodyBytes`, which counts text fields and files together. A larger request returns `413`:
 
 ```go
-kori.SetMaxMultipartMemory(8 << 20) // 8 MB
+kori.POST(mux, "/profile", updateProfile, kori.MaxBodyBytes(5<<20)) // 5 MB
 ```
 
-To cap the total request size as well, wrap the body with `http.MaxBytesReader` in a middleware on the upload route.
+Parsing keeps up to 32 MB in memory and writes the rest to temporary files. Lower it with `kori.MaxMultipartMemory` when many uploads run at once:
+
+```go
+uploads := kori.With(mux,
+    kori.MaxBodyBytes(100<<20),
+    kori.MaxMultipartMemory(8<<20),
+)
+```
 
 :::note
-`SetMaxBodyBytes` only applies to `BindJSON`. Multipart requests are governed by `SetMaxMultipartMemory` and whatever body limit you set yourself.
+`SetMaxBodyBytes`, the process-wide default, only applies to `BindJSON`.
 :::

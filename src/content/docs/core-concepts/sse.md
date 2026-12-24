@@ -11,7 +11,7 @@ Kori's SSE support is one small type, `SSEWriter`, that wraps an `http.ResponseW
 `kori.NewSSEWriter` sets the SSE headers, writes the `200` status, and flushes the initial response:
 
 ```go
-kori.GET(r, "/events", func(w http.ResponseWriter, r *http.Request) error {
+kori.GET(mux, "/events", func(w http.ResponseWriter, r *http.Request) error {
     stream, err := kori.NewSSEWriter(w)
     if err != nil {
         return err
@@ -21,7 +21,7 @@ kori.GET(r, "/events", func(w http.ResponseWriter, r *http.Request) error {
 })
 ```
 
-If the underlying `http.ResponseWriter` does not implement `http.Flusher`, streaming is impossible and `NewSSEWriter` returns `kori.ErrStreamingNotSupported`. Returning it lets Kori's [error handler](/getting-started/error-handling) turn it into a response.
+If neither the `http.ResponseWriter` nor any writer it wraps can flush, streaming is impossible and `NewSSEWriter` returns `kori.ErrStreamingNotSupported`. Returning it lets Kori's [error handler](/getting-started/error-handling) turn it into a response.
 
 ## Sending events
 
@@ -72,7 +72,7 @@ stream.Send(kori.SSEEvent{
 | `Data`  | `string` | `data:`   | The payload. Multi-line strings are split into multiple `data:` lines      |
 | `Retry` | `int`    | `retry:`  | Reconnection delay in milliseconds the browser waits after a drop          |
 
-Empty fields are omitted from the output.
+Empty fields are omitted from the output. `ID` and `Event` must be a single line: with a line break, `Send` returns `kori.ErrInvalidSSEEvent` and writes nothing, since the value could inject other fields into the stream.
 
 ## Keeping the connection alive
 
@@ -111,7 +111,7 @@ Also watch `r.Context().Done()`, which fires when the client closes the connecti
 A clock that streams the current time once per second and stops cleanly when the client leaves:
 
 ```go
-kori.GET(r, "/events/clock", func(w http.ResponseWriter, r *http.Request) error {
+kori.GET(mux, "/events/clock", func(w http.ResponseWriter, r *http.Request) error {
     stream, err := kori.NewSSEWriter(w)
     if err != nil {
         return err

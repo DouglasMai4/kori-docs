@@ -7,14 +7,14 @@ Handlers Kori são funções comuns sobre `http.ResponseWriter` e `*http.Request
 
 ## Pelo router
 
-Testar pelo Chi exercita roteamento, path params, middleware e error handler juntos. É o teste que pega mais bugs:
+Testar pelo router exercita roteamento, path params, middleware e error handler juntos. É o teste que pega mais bugs:
 
 ```go
-func newRouter() chi.Router {
-    r := chi.NewRouter()
-    kori.GET(r, "/users/{id}", getUser)
-    kori.POST(r, "/users", createUser)
-    return r
+func newRouter() http.Handler {
+    mux := http.NewServeMux()
+    kori.GET(mux, "/users/{id}", getUser)
+    kori.POST(mux, "/users", createUser)
+    return mux
 }
 
 func TestGetUser_NotFound(t *testing.T) {
@@ -70,6 +70,7 @@ Como o handler retorna o erro, você pode verificar o próprio erro sem passar p
 ```go
 func TestGetUser_ReturnsHTTPError(t *testing.T) {
     req := httptest.NewRequest(http.MethodGet, "/users/missing", nil)
+    req.SetPathValue("id", "missing")
     rec := httptest.NewRecorder()
 
     err := getUser(rec, req)
@@ -82,7 +83,7 @@ func TestGetUser_ReturnsHTTPError(t *testing.T) {
 ```
 
 :::note
-Chamado diretamente, o handler não tem o route context do Chi, então `BindPath` e `chi.URLParam` veem valores vazios. Teste handlers que dependem do path pelo router, ou adicione o contexto com `chi.NewRouteContext()`.
+Chamado diretamente, o handler não passou pelo router, então `BindPath` e `r.PathValue` veem valores vazios, a menos que você os defina com `req.SetPathValue`. Middlewares e options de rota e de grupo, como `OnError`, também não rodam.
 :::
 
 ## Testando SSE

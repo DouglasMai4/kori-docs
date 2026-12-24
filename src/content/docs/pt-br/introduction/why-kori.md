@@ -2,15 +2,15 @@
 title: Por que o Kori?
 ---
 
-## Trabalhar com Chi é ótimo
+## A biblioteca padrão basta para o roteamento
 
-O Chi é um dos melhores roteadores HTTP do ecossistema Go. É rápido, composável e totalmente compatível com `net/http`. Ele não tenta controlar sua aplicação — oferece roteamento e middleware e fica fora do caminho.
+Desde o Go 1.22, o `http.ServeMux` reconhece métodos e parâmetros de path: `GET /users/{id}` simplesmente funciona. Para muitos serviços, esse é todo o router necessário. O que ele deixa para você é tudo o que fica entre a rota e a lógica de negócio.
 
-Se você já usa Chi, o Kori não pede que você mude a forma como pensa sobre a sua aplicação. Ele apenas adiciona as partes que o Chi deixa intencionalmente para você.
+O Kori adiciona só essa parte. Ele não pede que você mude a forma como pensa sobre a sua aplicação e continua no router que você já tem, seja o `http.ServeMux` ou o [Chi](/pt-br/guides/chi).
 
 ## As partes repetitivas
 
-A maioria dos handlers Chi segue o mesmo padrão. Aqui está um handler típico sem o Kori:
+A maioria dos handlers HTTP segue o mesmo padrão. Aqui está um handler típico sem o Kori:
 
 ```go
 func createUser(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +65,7 @@ func createUser(w http.ResponseWriter, r *http.Request) error {
 }
 ```
 
-A arquitetura é idêntica. O handler ainda lê de `*http.Request`, ainda escreve em `http.ResponseWriter` e ainda roda dentro de um router Chi. A diferença é que `BindJSON` cuida da decodificação e da validação em uma única chamada, `kori.Conflict` constrói o erro correto, e retornar esse erro é suficiente — o Kori escreve a resposta.
+A arquitetura é idêntica. O handler ainda lê de `*http.Request`, ainda escreve em `http.ResponseWriter` e ainda é registrado no seu router. A diferença é que `BindJSON` cuida da decodificação e da validação em uma única chamada, `kori.Conflict` constrói o erro correto, e retornar esse erro é suficiente — o Kori escreve a resposta.
 
 O mesmo vale para query parameters:
 

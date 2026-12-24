@@ -20,16 +20,16 @@ Isso significa que qualquer desenvolvedor Go pode ler um handler Kori sem aprend
 
 ## Construído sobre padrões
 
-O Kori não reinventa o que já existe. Ele conecta peças existentes e bem mantidas:
+O Kori não reinventa o que a biblioteca padrão já faz bem:
 
 | Camada                               | Fornecida por                                                           |
 | ------------------------------------ | ----------------------------------------------------------------------- |
 | Servidor HTTP e interface de handler | `net/http` (stdlib)                                                     |
-| Roteamento e middleware              | [Chi](https://github.com/go-chi/chi)                                    |
-| Validação de structs                 | [go-playground/validator](https://github.com/go-playground/validator)   |
+| Roteamento                           | `http.ServeMux` (stdlib), ou [Chi](/pt-br/guides/chi)                   |
+| Validação de structs                 | Kori, com as tags `validate` que quem usa Go já conhece                 |
 | Geração de spec OpenAPI 3.1          | [`kori/openapi`](https://github.com/douglasmai4/kori/tree/main/openapi) |
 
-Cada dependência foi escolhida por ser estável, idiomática e já amplamente usada no ecossistema Go. O trabalho do Kori é conectá-las de forma limpa, não substituí-las.
+O módulo principal não tem dependências, então adicionar o Kori coloca só o Kori no seu `go.sum`. Quando as peças embutidas não bastam, você pode trazer as suas: qualquer router com um método `Handle(pattern, handler)` e qualquer validador, com [`kori.SetValidator`](/pt-br/core-concepts/validation#usando-outro-validador).
 
 ## Pequeno e focado
 
@@ -82,7 +82,7 @@ func LogRoute(log *slog.Logger) kori.Option {
     }
 }
 
-kori.GET(r, "/users", listUsers, LogRoute(log))
+kori.GET(mux, "/users", listUsers, LogRoute(log))
 ```
 
 Options se compõem naturalmente — passe quantas precisar, em qualquer ordem.
