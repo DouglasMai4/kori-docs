@@ -89,3 +89,7 @@ Called directly, a handler was not routed, so `BindPath` and `r.PathValue` see e
 ## Testing SSE
 
 `httptest.ResponseRecorder` implements `http.Flusher`, so `NewSSEWriter` works in tests. Read `rec.Body.String()` after the handler returns and assert on the `data:` lines.
+
+## Testing the documentation
+
+If you document routes with `kori/openapi`, the same tests can check that each handler matches its `RouteConfig`. See [Checking in Tests](/openapi/testing).

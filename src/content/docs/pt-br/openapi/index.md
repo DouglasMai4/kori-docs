@@ -62,11 +62,12 @@ func main() {
 
 `spec.Route` retorna uma `kori.Option`, então vai no mesmo slot variádico que `kori.Use`, como último argumento de qualquer `kori.GET`, `kori.POST`, e assim por diante. No momento do registro, ele lê o método e o padrão resolvidos da rota (incluindo qualquer prefixo de [grupo](/pt-br/core-concepts/groups)) e registra uma operação na especificação.
 
-As três partes a seguir cobrem o resto do módulo:
+As partes a seguir cobrem o resto do módulo:
 
 - [Documentando Rotas](/pt-br/openapi/routes) - os campos do `RouteConfig` e como params, bodies e respostas se tornam operações.
 - [Geração de Schemas](/pt-br/openapi/schemas) - como structs Go e suas tags viram JSON schemas.
 - [Segurança](/pt-br/openapi/security) - declarando esquemas de autenticação e aplicando-os globalmente ou por rota.
+- [Conferindo nos Testes](/pt-br/openapi/testing) - fazendo seus testes falharem quando um handler e a documentação dele discordam.
 
 ## Config
 

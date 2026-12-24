@@ -118,6 +118,7 @@ export default defineConfig({
           'openapi/schemas',
           'openapi/security',
           'openapi/envelopes',
+          'openapi/testing',
         ]),
         group('Reference', 'Referência', ['reference/kori', 'reference/openapi']),
         group('Release Notes', 'Notas de versão', [

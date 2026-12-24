@@ -99,11 +99,11 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
         he = kori.InternalServerError("internal server error")
     }
 
-    w.Header().Set("Content-Type", "application/json; charset=utf-8")
-    w.WriteHeader(he.Status)
-    json.NewEncoder(w).Encode(he)
+    kori.JSON(w, he.Status, he)
 })
 ```
+
+`kori.JSON(w, he.Status, he)` escreve o mesmo formato do handler embutido, então você pode adicionar logging, métricas ou tracing e manter a resposta como está. Não chame `kori.HandleError` dentro de um handler de erro: ele chamaria a si mesmo.
 
 Um caso de uso comum é o RFC 7807 Problem Details:
 
@@ -143,25 +143,10 @@ O mais específico vence: a rota, depois o grupo, depois o padrão. Em um middle
 Requisições que não correspondem a nenhuma rota nunca chegam a um handler Kori, então o `http.ServeMux` responde `404` e `405` em texto puro. Envolva o mux com `kori.MuxErrors` para escrevê-los no mesmo formato dos outros erros:
 
 ```go
-http.ListenAndServe(":8080", kori.MuxErrors(mux))
+http.ListenAndServe(":8080", kori.MuxErrors(mux, nil))
 ```
 
-Ele usa o handler de erro padrão, ou o que você passar como segundo argumento. No Chi, use [os hooks do próprio Chi](/pt-br/guides/chi#respostas-404-e-405).
-
-## Envolvendo o handler padrão
-
-`kori.GetErrorHandler` retorna o handler padrão. Use-o para adicionar comportamento ao redor do existente — logging, métricas, tracing — em vez de reimplementar o formato da resposta:
-
-```go
-base := kori.GetErrorHandler()
-
-kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
-    slog.Error("request failed", "err", err, "path", r.URL.Path)
-    base(w, r, err)
-})
-```
-
-Capture `base` antes de chamar `SetErrorHandler`, não dentro do novo handler — caso contrário ele chamaria a si mesmo.
+Com `nil` ele usa o handler de erro padrão. Passe outro para usá-lo no lugar. No Chi, use [os hooks do próprio Chi](/pt-br/guides/chi#respostas-404-e-405).
 
 ## Tipo HTTPError
 

@@ -50,7 +50,7 @@ These apply to both routers:
 - **Group middleware runs only on matched routes.** It used to run on `404` and `405` responses and on CORS preflight requests under the prefix. [Wrap the router](/guides/cors) for those.
 - **The root of a group**, `/`, serves the prefix without a trailing slash. Chi also served `/users/`.
 - **Order:** everything attached to a parent, including `kori.With` options, runs before the middleware of a nested group.
-- **In middleware**, replace `kori.GetErrorHandler()(w, r, err)` with `kori.HandleError(w, r, err)`, which respects `kori.OnError`.
+- **`kori.GetErrorHandler` is gone.** In middleware, replace `kori.GetErrorHandler()(w, r, err)` with `kori.HandleError(w, r, err)`, which respects `kori.OnError`. If you wrapped the default handler, write the response with [`kori.JSON(w, he.Status, he)`](/guides/custom-errors#logging-unexpected-errors).
 
 ## Validation
 
@@ -84,6 +84,7 @@ Compare the spec before and after the upgrade, and regenerate clients built from
 
 - **Forms** need `Body: openapi.Form(x)` or `Body: openapi.Multipart(x)`. Unwrapped bodies are documented as JSON.
 - **`int`** is documented as `int64`, and maps document the type of their values.
+- **`[]byte` and types with `MarshalText`** are documented as strings, as they are sent. Types with `MarshalJSON` and no exported fields accept any value.
 - **Types with the same name** in different packages get separate schemas, such as `User` and `admin_User`. Before, the first one was used for both.
 - **`NoSecurity`** routes are documented as public when there is global security.
 - **Chi regular expressions and `/*`** no longer appear in the paths.

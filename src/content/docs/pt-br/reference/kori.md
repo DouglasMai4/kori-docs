@@ -88,13 +88,13 @@ api.Handle("GET /files/{path...}", fileServer)
 ### MuxErrors
 
 ```go
-func MuxErrors(mux *http.ServeMux, onError ...ErrorHandler) http.Handler
+func MuxErrors(mux *http.ServeMux, onError ErrorHandler) http.Handler
 ```
 
-Serve o `mux`, enviando as respostas `404` e `405` do próprio mux para `onError`, ou para o error handler padrão. Respostas escritas pelos seus handlers não são afetadas.
+Serve o `mux`, enviando as respostas `404` e `405` do próprio mux para `onError`, ou para o error handler padrão se ele for `nil`. Respostas escritas pelos seus handlers não são afetadas.
 
 ```go
-http.ListenAndServe(":8080", kori.MuxErrors(mux))
+http.ListenAndServe(":8080", kori.MuxErrors(mux, nil))
 ```
 
 ### Use
@@ -351,10 +351,9 @@ api := kori.With(mux, kori.OnError(writeAPIError))
 
 ```go
 func SetErrorHandler(h ErrorHandler)
-func GetErrorHandler() ErrorHandler
 ```
 
-Definem e retornam o error handler padrão, usado por toda rota sem um `OnError`. As duas são seguras para uso concorrente.
+Substitui o error handler padrão, usado por toda rota sem um `OnError`. É segura para uso concorrente.
 
 ### HandleError
 
@@ -362,7 +361,7 @@ Definem e retornam o error handler padrão, usado por toda rota sem um `OnError`
 func HandleError(w http.ResponseWriter, r *http.Request, err error)
 ```
 
-Escreve `err` com o error handler da rota atual, ou com o padrão. Use em middlewares.
+Escreve `err` com o error handler da rota atual, ou com o padrão. Use em middlewares, não dentro de um error handler, que chamaria a si mesmo.
 
 ```go
 kori.HandleError(w, r, kori.Unauthorized("missing token"))

@@ -77,6 +77,9 @@ A few standard types have a wire format that doesn't match their Go representati
 | `net.IP` | `string`, `format: ipv4` |
 | `encoding/json.RawMessage` | untyped (any JSON) |
 | `github.com/google/uuid.UUID` | `string`, `format: uuid` |
+| `[]byte` | `string`, sent as base64 |
+| Types with a `MarshalText` method | `string` |
+| Types with a `MarshalJSON` method and no exported fields | untyped (any JSON) |
 
 ## Schema names
 

@@ -88,13 +88,13 @@ api.Handle("GET /files/{path...}", fileServer)
 ### MuxErrors
 
 ```go
-func MuxErrors(mux *http.ServeMux, onError ...ErrorHandler) http.Handler
+func MuxErrors(mux *http.ServeMux, onError ErrorHandler) http.Handler
 ```
 
-Serves `mux`, sending its own `404` and `405` responses to `onError`, or to the default error handler. Responses written by your handlers are not affected.
+Serves `mux`, sending its own `404` and `405` responses to `onError`, or to the default error handler if it is `nil`. Responses written by your handlers are not affected.
 
 ```go
-http.ListenAndServe(":8080", kori.MuxErrors(mux))
+http.ListenAndServe(":8080", kori.MuxErrors(mux, nil))
 ```
 
 ### Use
@@ -351,10 +351,9 @@ api := kori.With(mux, kori.OnError(writeAPIError))
 
 ```go
 func SetErrorHandler(h ErrorHandler)
-func GetErrorHandler() ErrorHandler
 ```
 
-Set and get the default error handler, used by every route without an `OnError`. Both are safe for concurrent use.
+Replaces the default error handler, used by every route without an `OnError`. It is safe for concurrent use.
 
 ### HandleError
 
@@ -362,7 +361,7 @@ Set and get the default error handler, used by every route without an `OnError`.
 func HandleError(w http.ResponseWriter, r *http.Request, err error)
 ```
 
-Writes `err` with the error handler of the current route, or with the default one. Use it in middlewares.
+Writes `err` with the error handler of the current route, or with the default one. Use it in middlewares, not inside an error handler, which would call itself.
 
 ```go
 kori.HandleError(w, r, kori.Unauthorized("missing token"))

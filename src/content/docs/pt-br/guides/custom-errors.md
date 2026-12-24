@@ -17,12 +17,10 @@ Por padrão, valores `*HTTPError` são escritos como JSON com seu status, e qual
 
 ## Registrando erros inesperados
 
-A customização mais comum mantém o formato e adiciona log para tudo que não é `HTTPError`. Envolva o handler padrão em vez de reescrevê-lo:
+A customização mais comum mantém o formato e adiciona log para tudo que não é `HTTPError`. `HTTPError` já é codificado no corpo padrão, então `kori.JSON` o escreve como está:
 
 ```go
 func main() {
-    base := kori.GetErrorHandler()
-
     kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
         var he *kori.HTTPError
         if !errors.As(err, &he) {
@@ -31,8 +29,9 @@ func main() {
                 "path", r.URL.Path,
                 "err", err,
             )
+            he = kori.InternalServerError("internal server error")
         }
-        base(w, r, err)
+        kori.JSON(w, he.Status, he)
     })
 }
 ```
@@ -50,8 +49,6 @@ var (
 ```
 
 ```go
-base := kori.GetErrorHandler()
-
 kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
     switch {
     case errors.Is(err, store.ErrNotFound):
@@ -59,7 +56,12 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
     case errors.Is(err, store.ErrDuplicate):
         err = kori.Conflict("resource already exists")
     }
-    base(w, r, err)
+
+    var he *kori.HTTPError
+    if !errors.As(err, &he) {
+        he = kori.InternalServerError("internal server error")
+    }
+    kori.JSON(w, he.Status, he)
 })
 ```
 
@@ -106,7 +108,7 @@ Uma rota pode sobrescrever o seu router, e grupos aninhados o herdam. Middleware
 O `http.ServeMux` responde em texto puro às requisições que não correspondem a nenhuma rota. `kori.MuxErrors` envia também essas respostas para um error handler:
 
 ```go
-http.ListenAndServe(":8080", kori.MuxErrors(mux))               // handler padrão
+http.ListenAndServe(":8080", kori.MuxErrors(mux, nil))          // handler padrão
 http.ListenAndServe(":8080", kori.MuxErrors(mux, writeProblem)) // ou o seu
 ```
 

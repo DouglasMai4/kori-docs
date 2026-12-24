@@ -234,6 +234,16 @@ type OAuthFlow struct {
 }
 ```
 
+## openapitest
+
+```go
+import "github.com/douglasmai4/kori/openapi/openapitest"
+
+func Check(t testing.TB, doc *openapi.Spec, h http.Handler) http.Handler
+```
+
+Returns a handler that serves requests with `h` and fails `t` when a documented route reads or answers something its `RouteConfig` does not declare. See [Checking in Tests](/openapi/testing).
+
 ## Document types
 
 These mirror the OpenAPI 3.1 objects and are exported for inspection and tooling. You rarely build them by hand.

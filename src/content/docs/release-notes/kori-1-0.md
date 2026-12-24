@@ -41,7 +41,7 @@ kori.POST(api, "/avatar", uploadAvatar, kori.MaxBodyBytes(20<<20)) // 20 MB here
 ```
 
 - `kori.OnError` and `kori.MaxBodyBytes` are described in [Custom error responses](/guides/custom-errors#one-format-per-router) and [Body limits](/getting-started/request-binding#body-limits). `MaxBodyBytes` also covers forms and file uploads.
-- `kori.HandleError` writes an error from a middleware in the format of the current route.
+- `kori.HandleError` writes an error from a middleware in the format of the current route. It replaces `kori.GetErrorHandler`, which was removed.
 - `kori.MuxErrors` gives the router's own `404` and `405` responses [the same format](/getting-started/error-handling#unmatched-routes).
 
 ## Fixes

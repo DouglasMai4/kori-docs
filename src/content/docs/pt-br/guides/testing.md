@@ -89,3 +89,7 @@ Chamado diretamente, o handler não passou pelo router, então `BindPath` e `r.P
 ## Testando SSE
 
 `httptest.ResponseRecorder` implementa `http.Flusher`, então `NewSSEWriter` funciona em testes. Leia `rec.Body.String()` depois que o handler retornar e verifique as linhas `data:`.
+
+## Testando a documentação
+
+Se você documenta rotas com o `kori/openapi`, os mesmos testes podem conferir se cada handler corresponde ao seu `RouteConfig`. Veja [Conferindo nos Testes](/pt-br/openapi/testing).

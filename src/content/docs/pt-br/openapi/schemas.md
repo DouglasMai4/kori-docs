@@ -77,6 +77,9 @@ Alguns tipos padrão têm um formato de transmissão que não corresponde à sua
 | `net.IP` | `string`, `format: ipv4` |
 | `encoding/json.RawMessage` | sem tipo (qualquer JSON) |
 | `github.com/google/uuid.UUID` | `string`, `format: uuid` |
+| `[]byte` | `string`, enviado em base64 |
+| Tipos com um método `MarshalText` | `string` |
+| Tipos com um método `MarshalJSON` e sem campos exportados | sem tipo (qualquer JSON) |
 
 ## Nomes dos schemas
 

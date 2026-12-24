@@ -17,12 +17,10 @@ Out of the box, `*HTTPError` values are written as JSON with their status, and a
 
 ## Logging unexpected errors
 
-The most common customization keeps the format and adds logging for anything that is not an `HTTPError`. Wrap the default handler instead of rewriting it:
+The most common customization keeps the format and adds logging for anything that is not an `HTTPError`. `HTTPError` already encodes to the default body, so `kori.JSON` writes it as is:
 
 ```go
 func main() {
-    base := kori.GetErrorHandler()
-
     kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
         var he *kori.HTTPError
         if !errors.As(err, &he) {
@@ -31,8 +29,9 @@ func main() {
                 "path", r.URL.Path,
                 "err", err,
             )
+            he = kori.InternalServerError("internal server error")
         }
-        base(w, r, err)
+        kori.JSON(w, he.Status, he)
     })
 }
 ```
@@ -50,8 +49,6 @@ var (
 ```
 
 ```go
-base := kori.GetErrorHandler()
-
 kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
     switch {
     case errors.Is(err, store.ErrNotFound):
@@ -59,7 +56,12 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
     case errors.Is(err, store.ErrDuplicate):
         err = kori.Conflict("resource already exists")
     }
-    base(w, r, err)
+
+    var he *kori.HTTPError
+    if !errors.As(err, &he) {
+        he = kori.InternalServerError("internal server error")
+    }
+    kori.JSON(w, he.Status, he)
 })
 ```
 
@@ -106,7 +108,7 @@ A route can override its router, and nested groups inherit it. Middlewares follo
 `http.ServeMux` answers requests that match no route in plain text. `kori.MuxErrors` sends those responses to an error handler too:
 
 ```go
-http.ListenAndServe(":8080", kori.MuxErrors(mux))               // default handler
+http.ListenAndServe(":8080", kori.MuxErrors(mux, nil))          // default handler
 http.ListenAndServe(":8080", kori.MuxErrors(mux, writeProblem)) // or your own
 ```
 

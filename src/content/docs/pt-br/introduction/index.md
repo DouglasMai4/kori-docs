@@ -29,7 +29,7 @@ Nada disso é difícil, mas adiciona ruído a cada handler. O Kori remove esse r
 | **Groups**                       | `kori.Group` para prefixo e middleware em comum, `kori.With` para options em comum                                                          |
 | **Middleware por rota**          | `kori.Use(...)` anexa middleware a uma única rota                                                                                           |
 | **SSE**                          | `SSEWriter` para Server-Sent Events                                                                                                         |
-| **OpenAPI**                      | Módulo opcional `kori/openapi` gera specs OpenAPI 3.1 a partir das suas rotas                                                               |
+| **OpenAPI**                      | Módulo opcional `kori/openapi` gera specs OpenAPI 3.1 a partir das suas rotas e [as confere nos seus testes](/pt-br/openapi/testing)       |
 
 ## O que o Kori não substitui
 

@@ -76,7 +76,7 @@ func main() {
 	kori.GET(users, "/{id}", h.Get)
 	kori.DELETE(users, "/{id}", h.Delete, kori.Use(adminOnly)) // per-route middleware
 
-	http.ListenAndServe(":8080", logging(kori.MuxErrors(mux))) // global middleware wraps the mux
+	http.ListenAndServe(":8080", logging(kori.MuxErrors(mux, nil))) // global middleware wraps the mux
 }
 ```
 
@@ -90,7 +90,7 @@ Routing:
 - `kori.With(r, opts...) *kori.RouteGroup` - same prefix, applies options to every route registered on it (inherited by sub-groups). E.g. `authed := kori.With(r, kori.Use(auth))`.
 - `group.Handle("GET /path", httpHandler)` registers a plain `http.Handler` on a group. A `*kori.RouteGroup` has no other methods.
 - `kori.Use(middlewares...) kori.Option` - middleware for one route.
-- `kori.MuxErrors(mux, onError...) http.Handler` - writes the mux's own 404/405 in Kori's error format.
+- `kori.MuxErrors(mux, onError) http.Handler` - writes the mux's own 404/405 with `onError`, or with the default error handler if it is `nil`.
 - `kori.Option func(*kori.RouteInfo)`; `RouteInfo{Method, Pattern}` plus `Set(key, val)` / `Value(key)` for custom options.
 
 Binding (decode into a non-nil struct pointer, then validate with `validate` tags). Fields: scalars, `encoding.TextUnmarshaler` types (`time.Time` RFC 3339, `netip.Addr`, UUID), pointers to them, and slices (query/form). Embedded structs are bound too. A non-pointer or nil `dst` returns `kori.ErrInvalidBindTarget` (plain error, so 500 by default):
@@ -119,7 +119,7 @@ Errors:
 - `kori.NewError(status, msg, details...)` for any other status.
 - `kori.HTTPError{Status int; Message string; Details any}`.
 - `kori.OnError(func(w, r, err error))` is an option that sets the error handler of a route or, through `kori.With`, a router. Route > group > default.
-- `kori.SetErrorHandler(h)` replaces the default error handler (envelopes, logging, i18n). `kori.GetErrorHandler()` returns the default one so you can wrap it.
+- `kori.SetErrorHandler(h)` replaces the default error handler (envelopes, logging, i18n). `kori.JSON(w, he.Status, he)` writes the default format of a `*kori.HTTPError`. Never call `kori.HandleError` inside an error handler (infinite recursion).
 - `kori.HandleError(w, r, err)` writes an error from a middleware with the handler of the current route.
 
 Server-Sent Events:
@@ -173,6 +173,7 @@ mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json")) // Scalar UI
 - Shared defaults: `spec.SetGlobalSecurity(openapi.Require("bearer"))`, `spec.SetDefaultResponses(map[int]any{500: nil})`, and per router `kori.With(r, kori.Use(auth), spec.Security(...), spec.Responses(map[int]any{401: nil}))`. Precedence: spec < router < route. `NoSecurity: true` marks a public route.
 - Envelopes: `spec.SetSuccessEnvelope(Envelope[openapi.Data]{})` wraps 2xx bodies (`openapi.Data` marks the payload); `spec.SetErrorEnvelope(ErrorBody{})` documents 4xx/5xx declared as `nil`; `openapi.Raw(&T{})` opts one response out.
 - Security schemes: `BearerAuth`, `BasicAuth`, `APIKeyAuth(name, openapi.InHeader|InQuery|InCookie)`, `OAuth2(OAuthFlows)`, `OpenIDConnect(url)`; `Require(a, b)` = all of, several requirements = any of; `RequireScopes(scheme, scopes...)`.
+- Tests: `openapitest.Check(t, spec, mux)` (package `github.com/douglasmai4/kori/openapi/openapitest`) returns an `http.Handler` that fails the test when a handler and its `RouteConfig` disagree.
 - The spec documents the API; it does not enforce anything. Auth still needs real middleware.
 
 ## Best practices

@@ -62,11 +62,12 @@ func main() {
 
 `spec.Route` returns a `kori.Option`, so it goes in the same variadic slot as `kori.Use`, as the last argument to any `kori.GET`, `kori.POST`, and so on. At registration time it reads the route's resolved method and pattern (including any [group](/core-concepts/groups) prefix) and records an operation in the spec.
 
-The three pieces that follow cover the rest of the module:
+The pieces that follow cover the rest of the module:
 
 - [Documenting Routes](/openapi/routes) - the fields of `RouteConfig`, and how params, bodies, and responses become operations.
 - [Schema Generation](/openapi/schemas) - how Go structs and their tags turn into JSON schemas.
 - [Security](/openapi/security) - declaring auth schemes and applying them globally or per route.
+- [Checking in Tests](/openapi/testing) - failing your tests when a handler and its documentation disagree.
 
 ## Config
 

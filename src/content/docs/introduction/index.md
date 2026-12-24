@@ -29,7 +29,7 @@ None of this is hard, but it adds noise to every handler. Kori removes that nois
 | **Groups**                   | `kori.Group` for a shared prefix and middleware, `kori.With` for shared options                                                     |
 | **Per-route middleware**     | `kori.Use(...)` attaches middleware to a single route                                                                               |
 | **SSE**                      | `SSEWriter` for Server-Sent Events                                                                                                  |
-| **OpenAPI**                  | Optional `kori/openapi` module generates OpenAPI 3.1 specs from your routes                                                         |
+| **OpenAPI**                  | Optional `kori/openapi` module generates OpenAPI 3.1 specs from your routes, and [checks them in your tests](/openapi/testing)     |
 
 ## What Kori does not replace
 

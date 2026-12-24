@@ -5,7 +5,7 @@ release:
   module: openapi
   versions:
     - version: 0.7.0
-      summary: Support for Kori v1, form and file upload bodies, and more accurate schemas.
+      summary: Support for Kori v1, tests that check the documentation, form and file upload bodies.
 ---
 
 ## Forms and file uploads
@@ -20,10 +20,22 @@ kori.POST(mux, "/avatar", uploadAvatar, spec.Route(kopenapi.RouteConfig{
 
 File fields become binary content, so the API reference page can offer a file picker. More in [forms and file uploads](/openapi/routes#forms-and-file-uploads).
 
+## Tests that check the documentation
+
+The new `openapitest` package compares what a handler reads and answers with its `RouteConfig`, using the requests your tests already make:
+
+```go
+api := openapitest.Check(t, spec, mux)
+api.ServeHTTP(rec, req) // fails the test if the handler and its documentation disagree
+```
+
+See [Checking in Tests](/openapi/testing) for what it compares and what it cannot see.
+
 ## More accurate schemas
 
 - Types with the same name in different packages get separate schemas, such as `User` and `admin_User`. Before, the first one was used for both.
 - Maps document the type of their values, and `int` is documented as `int64`.
+- `[]byte` and types with `MarshalText` are documented as strings, as they are sent.
 - `min`, `max` and `unique` on a slice become `minItems`, `maxItems` and `uniqueItems`, and rules after `dive` apply to its items.
 - `datetime` follows its layout: `2006-01-02` is documented as `date`.
 

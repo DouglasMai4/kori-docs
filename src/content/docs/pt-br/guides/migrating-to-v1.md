@@ -50,7 +50,7 @@ Valem para os dois routers:
 - **O middleware de grupo roda só em rotas encontradas.** Antes ele rodava também em respostas `404` e `405` e em requisições de preflight de CORS sob o prefixo. Para esses casos, [envolva o router](/pt-br/guides/cors).
 - **A raiz de um grupo**, `/`, atende o prefixo sem barra no final. O Chi também atendia `/users/`.
 - **Ordem:** tudo o que está no grupo pai, incluindo options de `kori.With`, roda antes dos middlewares de um grupo aninhado.
-- **Em middlewares**, troque `kori.GetErrorHandler()(w, r, err)` por `kori.HandleError(w, r, err)`, que respeita `kori.OnError`.
+- **`kori.GetErrorHandler` não existe mais.** Em middlewares, troque `kori.GetErrorHandler()(w, r, err)` por `kori.HandleError(w, r, err)`, que respeita `kori.OnError`. Se você envolvia o handler padrão, escreva a resposta com [`kori.JSON(w, he.Status, he)`](/pt-br/guides/custom-errors#registrando-erros-inesperados).
 
 ## Validação
 
@@ -84,6 +84,7 @@ Compare a especificação antes e depois da atualização e gere de novo os clie
 
 - **Formulários** precisam de `Body: openapi.Form(x)` ou `Body: openapi.Multipart(x)`. Sem isso, o corpo é documentado como JSON.
 - **`int`** é documentado como `int64`, e maps documentam o tipo dos seus valores.
+- **`[]byte` e tipos com `MarshalText`** são documentados como strings, como são enviados. Tipos com `MarshalJSON` e sem campos exportados aceitam qualquer valor.
 - **Tipos com o mesmo nome** em pacotes diferentes ganham schemas separados, como `User` e `admin_User`. Antes, o primeiro era usado para os dois.
 - **Rotas com `NoSecurity`** são documentadas como públicas quando há segurança global.
 - **Expressões regulares do Chi e `/*`** não aparecem mais nos caminhos.
