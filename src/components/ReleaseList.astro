@@ -22,18 +22,19 @@ const entries = pages
   )
   .sort(
     (a, b) =>
-      b.date.getTime() - a.date.getTime() ||
+      (b.date?.getTime() ?? Infinity) - (a.date?.getTime() ?? Infinity) ||
       b.version.localeCompare(a.version, 'en', { numeric: true }),
   );
+const latest = entries.findIndex(({ date }) => date);
 ---
 <ol class="releases not-content">
   {entries.map((entry, i) => (
     <li>
-      <time datetime={entry.date.toISOString().slice(0, 10)}>{formatDate(entry.date, lang)}</time>
+      <time datetime={entry.date?.toISOString().slice(0, 10)}>{formatDate(entry.date, lang)}</time>
       <div>
         <p class="name">
           <a href={entry.href}>v{entry.version}</a>
-          {i === 0 && <span class="latest">{pt ? 'Atual' : 'Latest'}</span>}
+          {i === latest && <span class="latest">{pt ? 'Atual' : 'Latest'}</span>}
         </p>
         <p class="summary">{entry.summary}</p>
       </div>
