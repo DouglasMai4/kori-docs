@@ -31,15 +31,23 @@ spec.AddSecurityScheme("apiKey", kopenapi.APIKeyAuth("X-Api-Key", kopenapi.InHea
 
 ## Requisitos
 
-Um `SecurityRequirement` lista os esquemas que uma operação aceita. Construa um com `Require` ou `RequireScopes`:
+Um `SecurityRequirement` lista os esquemas que uma requisição precisa satisfazer. Construa um com `Require` ou `RequireScopes`:
 
 ```go
 kopenapi.Require("bearer")               // bearer, sem scopes
-kopenapi.Require("bearer", "apiKey")     // QUALQUER um dos esquemas listados (OU)
+kopenapi.Require("bearer", "apiKey")     // os dois esquemas ao mesmo tempo (E)
 kopenapi.RequireScopes("oauth", "read")  // OAuth2 com scopes obrigatórios
 ```
 
-Um único `Require` com vários nomes significa que *qualquer um* desses esquemas satisfaz o requisito. Para exigir *ambos* os esquemas ao mesmo tempo (E), passe dois requisitos separados mas o caso comum é um único esquema ou uma pequena lista OU.
+Um único `Require` com vários nomes significa que o cliente precisa enviar *todos* esses esquemas. Para aceitar *qualquer um* deles (OU), passe requisitos separados:
+
+```go
+// bearer ou chave de API
+Security: []kopenapi.SecurityRequirement{
+    kopenapi.Require("bearer"),
+    kopenapi.Require("apiKey"),
+}
+```
 
 ## Segurança global
 
@@ -112,7 +120,7 @@ spec.AddSecurityScheme("bearer", kopenapi.BearerAuth("JWT"))
 spec.AddSecurityScheme("apiKey", kopenapi.APIKeyAuth("X-Api-Key", kopenapi.InHeader))
 spec.SetGlobalSecurity(kopenapi.Require("bearer"))
 
-api := kori.Group(r, "/api")
+api := kori.Group(mux, "/api")
 
 // Público limpa o requisito global de bearer
 kori.GET(api, "/projects", listProjects(store),

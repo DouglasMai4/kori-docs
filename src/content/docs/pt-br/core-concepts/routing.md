@@ -2,7 +2,7 @@
 title: Roteamento
 ---
 
-As rotas do Kori são registradas em qualquer `chi.Router`. O motor de roteamento é o Chi — o Kori não possui um router próprio.
+O Kori não possui um router próprio. Ele registra rotas no que você fornecer: o `http.ServeMux` padrão, ou outro, como o Chi.
 
 ## Registrando rotas
 
@@ -15,10 +15,10 @@ kori.MÉTODO(router, padrão, handler, ...opções)
 O router é sempre passado explicitamente. O Kori não mantém estado global de router.
 
 ```go
-r := chi.NewRouter()
+mux := http.NewServeMux()
 
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
+kori.GET(mux, "/users", listUsers)
+kori.POST(mux, "/users", createUser)
 ```
 
 ## Métodos HTTP
@@ -26,22 +26,22 @@ kori.POST(r, "/users", createUser)
 O Kori exporta uma função para cada método HTTP:
 
 ```go
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
-kori.PUT(r, "/users/{id}", replaceUser)
-kori.PATCH(r, "/users/{id}", updateUser)
-kori.DELETE(r, "/users/{id}", deleteUser)
-kori.HEAD(r, "/users/{id}", headUser)
-kori.OPTIONS(r, "/users", optionsUsers)
+kori.GET(mux, "/users", listUsers)
+kori.POST(mux, "/users", createUser)
+kori.PUT(mux, "/users/{id}", replaceUser)
+kori.PATCH(mux, "/users/{id}", updateUser)
+kori.DELETE(mux, "/users/{id}", deleteUser)
+kori.HEAD(mux, "/users/{id}", headUser)
+kori.OPTIONS(mux, "/users", optionsUsers)
 ```
 
 ## Parâmetros de rota
 
-A sintaxe `{param}` do Chi é utilizada nos padrões. Leia um único parâmetro com `chi.URLParam`:
+Dê nome aos parâmetros com `{param}` no padrão. Leia um único parâmetro com `r.PathValue`:
 
 ```go
 func getUser(w http.ResponseWriter, r *http.Request) error {
-    id := chi.URLParam(r, "id")
+    id := r.PathValue("id")
     // use id...
     return kori.JSON(w, http.StatusOK, user)
 }
@@ -70,30 +70,66 @@ func getPost(w http.ResponseWriter, r *http.Request) error {
 Os padrões podem ser aninhados com `kori.Group`. Veja [Grupos](/pt-br/core-concepts/groups) para mais detalhes.
 
 ```go
-api := kori.Group(r, "/api/v1")
+api := kori.Group(mux, "/api/v1")
 kori.GET(api, "/users", listUsers)       // GET /api/v1/users
 kori.GET(api, "/users/{id}", getUser)    // GET /api/v1/users/{id}
 ```
 
-## Trabalhando com Chi
+## Padrões
 
-Como o Kori registra rotas em `chi.Router`, tudo que o Chi suporta está disponível: parâmetros nomeados, wildcards e sub-routers.
+O Kori repassa os padrões sem alterá-los, então eles seguem as regras do router. Estas são as do [`http.ServeMux`](https://pkg.go.dev/net/http#hdr-Patterns-ServeMux) que mais surpreendem:
 
-Handlers Chi padrão coexistem com handlers Kori no mesmo router:
+| Padrão | Corresponde a |
+| --- | --- |
+| `/users/{id}` | Um segmento: `/users/42`, não `/users/42/posts` |
+| `/files/{path...}` | O restante do caminho: `/files/a/b.txt` |
+| `/{$}` | Apenas `/` |
+| `/` | Todo caminho que nenhuma outra rota atende |
+| `/users/` | `/users/` e tudo abaixo dele |
+
+- Uma rota `GET` também responde a `HEAD`.
+- Quando dois padrões correspondem, o mais específico vence, seja qual for a ordem de registro. Se nenhum é mais específico, como em `/users/{id}` e `/{kind}/me`, o registro entra em pânico.
+- Não há expressões regulares nem segmentos parciais, como `/{id}.json`. Valide o parâmetro com `BindPath`.
+
+## Handlers comuns
+
+Tudo o que for registrado direto no mux funciona ao lado das rotas do Kori:
 
 ```go
-r := chi.NewRouter()
-r.Use(middleware.Logger)
-r.Use(middleware.Recoverer)
+mux := http.NewServeMux()
 
-// Handler Chi padrão
-r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
     w.Write([]byte("ok"))
 })
+mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
-// Handlers Kori
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
+kori.GET(mux, "/users", listUsers)
 ```
 
-Middlewares Chi aplicados via `r.Use(...)` envolvem todos os handlers — tanto Chi quanto Kori.
+Grupos também têm um método `Handle`, que adiciona o prefixo e as options do grupo:
+
+```go
+api := kori.Group(mux, "/api", authMiddleware)
+api.Handle("GET /export", exportHandler) // GET /api/export, authMiddleware aplicado
+```
+
+## O router
+
+`kori.Router` é uma interface de um método só:
+
+```go
+type Router interface {
+    Handle(pattern string, h http.Handler)
+}
+```
+
+O `*http.ServeMux` e os grupos retornados por `kori.Group` e `kori.With` a implementam. Também serve qualquer router que aceite padrões `"MÉTODO /caminho"` e preencha `r.PathValue`, como o [Chi](/pt-br/guides/chi).
+
+Use-a para dividir o registro entre pacotes sem prendê-los a um router:
+
+```go
+func Routes(r kori.Router, h *UserHandler) {
+    kori.GET(r, "/users", h.List)
+    kori.POST(r, "/users", h.Create)
+}
+```

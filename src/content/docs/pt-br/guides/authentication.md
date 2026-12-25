@@ -3,7 +3,7 @@ title: Autenticação
 description: Proteja rotas com um middleware de bearer token, erros 401/403 tipados e um esquema de segurança no OpenAPI.
 ---
 
-O Kori não traz uma camada de autenticação: autenticação é middleware comum do Chi. O que o Kori adiciona é uma forma limpa de *rejeitar* requisições e de documentar o requisito no OpenAPI.
+O Kori não traz uma camada de autenticação: autenticação é middleware `net/http` comum. O que o Kori adiciona é uma forma limpa de *rejeitar* requisições e de documentar o requisito no OpenAPI.
 
 ## O middleware
 
@@ -32,13 +32,13 @@ func Bearer(verify func(token string) (*User, error)) kori.Middleware {
         return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
             raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
             if !ok || raw == "" {
-                kori.GetErrorHandler()(w, r, kori.Unauthorized("missing bearer token"))
+                kori.HandleError(w, r, kori.Unauthorized("missing bearer token"))
                 return
             }
 
             user, err := verify(raw)
             if err != nil {
-                kori.GetErrorHandler()(w, r, kori.Unauthorized("invalid token"))
+                kori.HandleError(w, r, kori.Unauthorized("invalid token"))
                 return
             }
 
@@ -54,14 +54,14 @@ func From(r *http.Request) *User {
 }
 ```
 
-`kori.GetErrorHandler()` retorna o handler configurado: o JSON padrão ou o que você definiu com `SetErrorHandler`. Middleware e handlers ficam consistentes sem duplicar o formato da resposta.
+`kori.HandleError` usa o error handler da rota atual: o definido com [`OnError`](/pt-br/getting-started/error-handling#formatos-diferentes-por-router) ou, sem ele, o padrão. Middleware e handlers ficam consistentes sem duplicar o formato da resposta.
 
 ## Protegendo um grupo
 
 Anexe o middleware a um grupo para que toda rota sob o prefixo exija um token:
 
 ```go
-api := kori.Group(r, "/api", auth.Bearer(verifyJWT))
+api := kori.Group(mux, "/api", auth.Bearer(verifyJWT))
 
 kori.GET(api, "/me", func(w http.ResponseWriter, r *http.Request) error {
     return kori.JSON(w, http.StatusOK, auth.From(r))
@@ -78,7 +78,7 @@ func RequireRole(role string) kori.Middleware {
         return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
             u := auth.From(r)
             if u == nil || !slices.Contains(u.Roles, role) {
-                kori.GetErrorHandler()(w, r, kori.Forbidden("requires role "+role))
+                kori.HandleError(w, r, kori.Forbidden("requires role "+role))
                 return
             }
             next.ServeHTTP(w, r)
@@ -104,7 +104,7 @@ spec := openapi.NewSpec(openapi.Config{Title: "Users API", Version: "1.0.0"})
 spec.AddSecurityScheme("bearer", openapi.BearerAuth("JWT"))
 spec.SetGlobalSecurity(openapi.Require("bearer"))
 
-kori.POST(r, "/login", login, spec.Route(openapi.RouteConfig{
+kori.POST(mux, "/login", login, spec.Route(openapi.RouteConfig{
     Summary:    "Exchange credentials for a token",
     Body:       &LoginInput{},
     Responses:  map[int]any{200: &TokenOutput{}},

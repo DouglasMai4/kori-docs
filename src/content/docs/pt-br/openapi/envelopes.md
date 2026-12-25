@@ -74,7 +74,7 @@ spec.SetErrorEnvelope(ErrorResponse{})
 As rotas continuam declarando só o conteúdo:
 
 ```go
-kori.GET(r, "/todos/{id}", getTodo, spec.Route(kopenapi.RouteConfig{
+kori.GET(mux, "/todos/{id}", getTodo, spec.Route(kopenapi.RouteConfig{
     Params: TodoIDParams{},
     Responses: map[int]any{
         200: Todo{}, // documentada como SuccessResponse_Todo
@@ -111,6 +111,8 @@ Envolva um corpo em `kopenapi.Raw` para respostas que não usam o envelope, como
 ```go
 Responses: map[int]any{200: kopenapi.Raw(HealthStatus{})}
 ```
+
+`kopenapi.Raw(nil)` documenta uma resposta sem corpo, como um `404` que não passa pelo seu tratador de erros. Um `nil` sozinho receberia o envelope de erro.
 
 ## Com padrões de grupo
 

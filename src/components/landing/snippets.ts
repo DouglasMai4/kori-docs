@@ -41,26 +41,27 @@ export const after = `func createUser(w http.ResponseWriter, r *http.Request) er
     return kori.JSON(w, http.StatusCreated, user)
 }`;
 
-export const chi = `r := chi.NewRouter()
-r.Use(middleware.Logger)
+export const router = `mux := http.NewServeMux()
 
-// a plain Chi handler, untouched
-r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+// a plain net/http handler, untouched
+mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
     w.Write([]byte("ok"))
 })
 
 // Kori handlers on the same router
-users := kori.Group(r, "/users", auth.Bearer(verify))
+users := kori.Group(mux, "/users", auth.Bearer(verify))
 kori.GET(users, "/", listUsers)
 kori.POST(users, "/", createUser)
-kori.DELETE(users, "/{id}", deleteUser, kori.Use(requireAdmin))`;
+kori.DELETE(users, "/{id}", deleteUser, kori.Use(requireAdmin))
+
+http.ListenAndServe(":8080", logging(mux))`;
 
 export const oaGo = `type CreateUserBody struct {
     Name  string \`json:"name"  validate:"required,min=2"\`
     Email string \`json:"email" validate:"required,email"\`
 }
 
-kori.POST(r, "/users", createUser, spec.Route(openapi.RouteConfig{
+kori.POST(mux, "/users", createUser, spec.Route(openapi.RouteConfig{
     Summary:   "Create a user",
     Body:      &CreateUserBody{},
     Responses: map[int]any{201: &User{}},

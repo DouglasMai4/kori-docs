@@ -2,7 +2,7 @@
 title: Validação
 ---
 
-O Kori usa o [go-playground/validator](https://github.com/go-playground/validator) para validação de structs. Ele roda automaticamente dentro de toda chamada `Bind*` — você não chama o validator diretamente.
+O Kori valida structs com tags `validate`, as mesmas do [go-playground/validator](https://github.com/go-playground/validator). A validação é embutida e roda automaticamente dentro de toda chamada `Bind*` — você não chama o validador diretamente.
 
 ## Tags de validação
 
@@ -38,7 +38,7 @@ Tags comuns:
 | `oneof=a b c` | Deve ser um dos valores listados |
 | `len=N` | Deve ter exatamente N caracteres |
 
-A lista completa está na [documentação do validator](https://pkg.go.dev/github.com/go-playground/validator/v10).
+A lista completa está em [Regras de validação](/pt-br/core-concepts/validation#regras).
 
 ## Binding e validação
 

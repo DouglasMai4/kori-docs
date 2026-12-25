@@ -2,10 +2,10 @@
 title: Tratamento de Erros
 ---
 
-A diferença mais visível entre um handler Kori e um handler Chi puro é o tipo de retorno.
+A diferença mais visível entre um handler Kori e um handler `net/http` puro é o tipo de retorno.
 
 ```go
-// Chi puro
+// net/http puro
 func handler(w http.ResponseWriter, r *http.Request) { ... }
 
 // Kori
@@ -18,7 +18,7 @@ Retorne qualquer `error` de um handler. O Kori o intercepta e escreve a resposta
 
 ```go
 func getUser(w http.ResponseWriter, r *http.Request) error {
-    user, err := db.Find(chi.URLParam(r, "id"))
+    user, err := db.Find(r.PathValue("id"))
     if err != nil {
         return kori.NotFound("user not found")
     }
@@ -52,7 +52,7 @@ Todos aceitam um segundo argumento opcional para detalhes estruturados:
 
 ```go
 return kori.NotFound("user not found", map[string]string{
-    "id": chi.URLParam(r, "id"),
+    "id": r.PathValue("id"),
 })
 
 return kori.NewError(http.StatusTooManyRequests, "rate limit exceeded", map[string]int{
@@ -99,11 +99,11 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
         he = kori.InternalServerError("internal server error")
     }
 
-    w.Header().Set("Content-Type", "application/json; charset=utf-8")
-    w.WriteHeader(he.Status)
-    json.NewEncoder(w).Encode(he)
+    kori.JSON(w, he.Status, he)
 })
 ```
+
+`kori.JSON(w, he.Status, he)` escreve o mesmo formato do handler embutido, então você pode adicionar logging, métricas ou tracing e manter a resposta como está. Não chame `kori.HandleError` dentro de um handler de erro: ele chamaria a si mesmo.
 
 Um caso de uso comum é o RFC 7807 Problem Details:
 
@@ -124,20 +124,29 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
 })
 ```
 
-## Envolvendo o handler atual
+## Formatos diferentes por router
 
-`kori.GetErrorHandler` retorna o handler em uso no momento. Use-o para adicionar comportamento ao redor do existente — logging, métricas, tracing — em vez de reimplementar o formato da resposta:
+`SetErrorHandler` é o padrão do processo inteiro. `kori.OnError` define o handler de erro de um router, grupo ou rota, para que uma API e um site possam dividir o mesmo binário:
 
 ```go
-base := kori.GetErrorHandler()
+api := kori.With(mux, kori.OnError(writeAPIError))
+web := kori.With(mux, kori.OnError(renderErrorPage))
 
-kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
-    slog.Error("request failed", "err", err, "path", r.URL.Path)
-    base(w, r, err)
-})
+kori.GET(api, "/api/users/{id}", getUser)
+kori.GET(web, "/users/{id}", userPage)
 ```
 
-Capture `base` antes de chamar `SetErrorHandler`, não dentro do novo handler — caso contrário ele chamaria a si mesmo.
+O mais específico vence: a rota, depois o grupo, depois o padrão. Em um middleware, informe erros com `kori.HandleError(w, r, err)`, que usa o handler da rota atual.
+
+## Rotas não encontradas
+
+Requisições que não correspondem a nenhuma rota nunca chegam a um handler Kori, então o `http.ServeMux` responde `404` e `405` em texto puro. Envolva o mux com `kori.MuxErrors` para escrevê-los no mesmo formato dos outros erros:
+
+```go
+http.ListenAndServe(":8080", kori.MuxErrors(mux, nil))
+```
+
+Com `nil` ele usa o handler de erro padrão. Passe outro para usá-lo no lugar. No Chi, use [os hooks do próprio Chi](/pt-br/guides/chi#respostas-404-e-405).
 
 ## Tipo HTTPError
 

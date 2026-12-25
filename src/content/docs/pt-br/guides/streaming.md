@@ -20,7 +20,7 @@ func jobProgress(w http.ResponseWriter, r *http.Request) error {
         return err // ErrStreamingNotSupported → 500
     }
 
-    updates := jobs.Subscribe(chi.URLParam(r, "id"))
+    updates := jobs.Subscribe(r.PathValue("id"))
     ticker := time.NewTicker(15 * time.Second)
     defer ticker.Stop()
 
@@ -34,7 +34,8 @@ func jobProgress(w http.ResponseWriter, r *http.Request) error {
             }
         case p, ok := <-updates:
             if !ok {
-                return stream.Send(kori.SSEEvent{Event: "done", Data: "{}"})
+                stream.Send(kori.SSEEvent{Event: "done", Data: "{}"})
+                return nil
             }
             if err := stream.SendJSON(p); err != nil {
                 return nil
@@ -43,7 +44,7 @@ func jobProgress(w http.ResponseWriter, r *http.Request) error {
     }
 }
 
-kori.GET(r, "/jobs/{id}/progress", jobProgress)
+kori.GET(mux, "/jobs/{id}/progress", jobProgress)
 ```
 
 Três hábitos deixam streams robustos:
@@ -75,7 +76,8 @@ func chat(w http.ResponseWriter, r *http.Request) error {
         }
     }
 
-    return stream.Send(kori.SSEEvent{Event: "end", Data: "{}"})
+    stream.Send(kori.SSEEvent{Event: "end", Data: "{}"})
+    return nil
 }
 ```
 

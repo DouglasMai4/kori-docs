@@ -2,18 +2,18 @@
 title: Grupos
 ---
 
-`kori.Group` cria um sub-router com um prefixo de URL compartilhado e middlewares opcionais.
+`kori.Group` retorna um router com um prefixo de URL compartilhado e middlewares opcionais.
 
 ## Criando grupos
 
 ```go
-func Group(r chi.Router, prefix string, middlewares ...Middleware) *kori.Router
+func Group(r Router, prefix string, middlewares ...Middleware) *RouteGroup
 ```
 
-Passe um `chi.Router` e um prefixo. O `*kori.Router` retornado incorpora `chi.Router`, portanto é um router válido para registros e aninhamentos posteriores.
+Passe um [router](/pt-br/core-concepts/routing#o-router) e um prefixo. O `*kori.RouteGroup` retornado também é um router, então você pode registrar rotas e aninhar grupos nele. Ele não adiciona nada ao mux por si só: cada rota é registrada com o caminho completo.
 
 ```go
-api := kori.Group(r, "/api")
+api := kori.Group(mux, "/api")
 
 kori.GET(api, "/users", listUsers)    // GET /api/users
 kori.POST(api, "/users", createUser)  // POST /api/users
@@ -24,45 +24,51 @@ kori.POST(api, "/users", createUser)  // POST /api/users
 Rotas registradas em um grupo herdam seu prefixo automaticamente:
 
 ```go
-r := chi.NewRouter()
+mux := http.NewServeMux()
 
-api      := kori.Group(r, "/api")
+api      := kori.Group(mux, "/api")
 users    := kori.Group(api, "/users")
 products := kori.Group(api, "/products")
 
-kori.GET(users, "", listUsers)          // GET /api/users
+kori.GET(users, "/", listUsers)         // GET /api/users
 kori.GET(users, "/{id}", getUser)       // GET /api/users/{id}
-kori.POST(users, "", createUser)        // POST /api/users
+kori.POST(users, "/", createUser)       // POST /api/users
 
-kori.GET(products, "", listProducts)    // GET /api/products
+kori.GET(products, "/", listProducts)   // GET /api/products
 kori.GET(products, "/{id}", getProduct) // GET /api/products/{id}
 ```
+
+A raiz de um grupo, `/`, é o prefixo sem barra no final: `/api/users/` é outro caminho e retorna `404`.
 
 ## Middlewares compartilhados
 
 Middlewares passados para `Group` se aplicam a todas as rotas registradas naquele grupo, e são herdados por qualquer grupo aninhado:
 
 ```go
-api := kori.Group(r, "/api", authMiddleware, logMiddleware)
+api := kori.Group(mux, "/api", authMiddleware, logMiddleware)
 
 kori.GET(api, "/users", listUsers)   // authMiddleware + logMiddleware aplicados
 kori.POST(api, "/users", createUser) // authMiddleware + logMiddleware aplicados
 ```
+
+Middlewares e options do grupo pai rodam antes dos do grupo aninhado.
+
+:::note
+O middleware de grupo roda só nas rotas do grupo, não em caminhos desconhecidos sob o prefixo. O que precisa ver toda requisição, como [CORS](/pt-br/guides/cors) ou logs de acesso, fica [em volta do router](/pt-br/core-concepts/middleware#middleware-global).
+:::
 
 ## Organizando APIs
 
 Grupos se compõem naturalmente com aninhamento. Um padrão comum é uma API pública ao lado de uma seção administrativa protegida:
 
 ```go
-r := chi.NewRouter()
-r.Use(middleware.Logger)
-r.Use(middleware.Recoverer)
+mux := http.NewServeMux()
 
 // Rotas públicas
-kori.GET(r, "/health", healthCheck)
+kori.GET(mux, "/health", healthCheck)
 
 // API autenticada
-api := kori.Group(r, "/api", authMiddleware)
+api := kori.Group(mux, "/api", authMiddleware)
 
 kori.GET(api, "/todos", listTodos)
 kori.POST(api, "/todos", createTodo)
@@ -94,11 +100,11 @@ DELETE /api/admin/users/{id} → authMiddleware + adminOnlyMiddleware
 `kori.With` retorna um router que aplica [options](/pt-br/core-concepts/options) a toda rota registrada nele. Ele mantém o prefixo do router que envolve, então adiciona comportamento sem adicionar um segmento ao caminho:
 
 ```go
-func With(r chi.Router, opts ...Option) *kori.Router
+func With(r Router, opts ...Option) *RouteGroup
 ```
 
 ```go
-api    := kori.Group(r, "/api")
+api    := kori.Group(mux, "/api")
 authed := kori.With(api, kori.Use(authMiddleware))
 
 kori.GET(api, "/health", healthCheck)  // GET /api/health, público

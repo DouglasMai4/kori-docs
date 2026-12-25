@@ -2,7 +2,7 @@
 title: Roteamento
 ---
 
-O Kori registra rotas em qualquer `chi.Router`. Toda função de registro segue o mesmo formato:
+O Kori registra rotas em um `http.ServeMux`, ou em qualquer outro [router](/pt-br/core-concepts/routing#o-router), como o Chi. Toda função de registro segue o mesmo formato:
 
 ```go
 kori.METHOD(router, pattern, handler, ...options)
@@ -13,22 +13,22 @@ O router é sempre explícito — o Kori nunca guarda uma referência global a e
 ## Métodos HTTP
 
 ```go
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
-kori.PUT(r, "/users/{id}", replaceUser)
-kori.PATCH(r, "/users/{id}", updateUser)
-kori.DELETE(r, "/users/{id}", deleteUser)
-kori.HEAD(r, "/users/{id}", headUser)
-kori.OPTIONS(r, "/users", optionsUsers)
+kori.GET(mux, "/users", listUsers)
+kori.POST(mux, "/users", createUser)
+kori.PUT(mux, "/users/{id}", replaceUser)
+kori.PATCH(mux, "/users/{id}", updateUser)
+kori.DELETE(mux, "/users/{id}", deleteUser)
+kori.HEAD(mux, "/users/{id}", headUser)
+kori.OPTIONS(mux, "/users", optionsUsers)
 ```
 
 ## Parâmetros de rota
 
-A sintaxe `{param}` do Chi é usada nos padrões. Leia-os com `chi.URLParam`:
+Dê nome aos parâmetros com `{param}` no padrão e leia-os com `r.PathValue`:
 
 ```go
 func getUser(w http.ResponseWriter, r *http.Request) error {
-    id := chi.URLParam(r, "id")
+    id := r.PathValue("id")
     // use id...
     return kori.JSON(w, http.StatusOK, user)
 }
@@ -54,16 +54,16 @@ func getPost(w http.ResponseWriter, r *http.Request) error {
 
 ## Grupos de rotas
 
-`kori.Group` cria um sub-router com um prefixo compartilhado. Middlewares passados ao `Group` se aplicam a todas as rotas do grupo.
+`kori.Group` retorna um router com um prefixo compartilhado. Middlewares passados ao `Group` se aplicam a todas as rotas do grupo.
 
 ```go
 // Apenas prefixo
-api := kori.Group(r, "/api/v1")
+api := kori.Group(mux, "/api/v1")
 kori.GET(api, "/users", listUsers)
 kori.POST(api, "/users", createUser)
 
 // Prefixo + middleware
-admin := kori.Group(r, "/admin", authMiddleware, auditMiddleware)
+admin := kori.Group(mux, "/admin", authMiddleware, auditMiddleware)
 kori.GET(admin, "/stats", statsHandler)
 kori.DELETE(admin, "/users/{id}", deleteUser)
 ```
@@ -71,17 +71,17 @@ kori.DELETE(admin, "/users/{id}", deleteUser)
 Grupos aninhados:
 
 ```go
-api := kori.Group(r, "/api")
+api := kori.Group(mux, "/api")
 v2  := kori.Group(api, "/v2")   // prefixo: /api/v2
 kori.GET(v2, "/users", listUsersV2)
 ```
 
 ## Middleware por rota
 
-Use `kori.Use(...)` para anexar middleware a uma única rota sem criar um sub-router:
+Use `kori.Use(...)` para anexar middleware a uma única rota:
 
 ```go
-kori.DELETE(r, "/admin/users/{id}", deleteUser,
+kori.DELETE(mux, "/admin/users/{id}", deleteUser,
     kori.Use(authMiddleware, auditMiddleware),
 )
 ```
@@ -89,26 +89,29 @@ kori.DELETE(r, "/admin/users/{id}", deleteUser,
 Múltiplas options se compõem naturalmente:
 
 ```go
-kori.POST(r, "/payments", createPayment,
+kori.POST(mux, "/payments", createPayment,
     kori.Use(authMiddleware),
     kori.Use(idempotencyMiddleware),
 )
 ```
 
-## Coexistência com Chi puro
+## Coexistência com handlers comuns
 
-Handlers Chi padrão e handlers Kori coexistem no mesmo router:
+Handlers padrão e handlers Kori coexistem no mesmo router:
 
 ```go
-r := chi.NewRouter()
-r.Use(middleware.Logger)
+mux := http.NewServeMux()
 
-// Chi puro — sem retorno de erro
-r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+// net/http puro — sem retorno de erro
+mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
     w.Write([]byte("ok"))
 })
 
 // handlers Kori
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
+kori.GET(mux, "/users", listUsers)
+kori.POST(mux, "/users", createUser)
 ```
+
+:::caution
+No `http.ServeMux`, `/` corresponde a todo caminho que nenhuma outra rota atende. Use `kori.GET(mux, "/{$}", home)` só para a página inicial. Veja [Padrões](/pt-br/core-concepts/routing#padrões).
+:::

@@ -1,6 +1,6 @@
 ---
 name: kori
-description: Documentation and brand site for kori, a Go toolkit for Chi. Simplicity that flows.
+description: Documentation and brand site for kori, a Go toolkit for net/http. Simplicity that flows.
 colors:
   primary: "#315bff"
   primary-on-dark: "#5b8bff"
@@ -149,7 +149,7 @@ A single-hue blue system, from Night to Snow, with Primary for action and Crysta
 - **Kori Primary** (`primary`): the action color. Selected or resolved states (the "with kori" tab once the diff collapses), links and accents in light theme. On dark docs surfaces it lifts to **Primary on Dark** (`primary-on-dark`) so it holds contrast, and in light theme it deepens to **Primary Deep** (`primary-deep`) for accent-high text such as inline code and active sidebar items.
 
 ### Secondary
-- **Crystal Blue** (`crystal`): emphasis on dark. The second line of the hero headline, API names and section links in dark theme, Chi bullet diamonds, the OpenAPI arrow, focus rings on the landing, the copy-confirmation tooltip, and text selection (mixed 45% with transparent).
+- **Crystal Blue** (`crystal`): emphasis on dark. The second line of the hero headline, API names and section links in dark theme, router section bullet diamonds, the OpenAPI arrow, focus rings on the landing, the copy-confirmation tooltip, and text selection (mixed 45% with transparent).
 - **Ice Blue** (`ice`): the light end of the gradient. Slab borders (at 25 to 35% alpha), accent-high text on dark docs, and string or number tokens in code.
 
 ### Neutral
@@ -214,7 +214,7 @@ The system is mostly flat with tonal layering. Depth comes from stepping navy va
 
 ## Shapes
 
-Corners are softly rounded throughout, in steps: 0.35rem for inline code, 6px for small controls (segment buttons, tooltip, theme toggle at 8px), 10px for the primary button and install pill (9px for the segment track), 14px for code windows, and fully rounded for the language chip. The signature silhouette is the **rounded diamond**, a square rotated 45 degrees with about 18% corner radius. It appears in the mark, the hero slabs, and as the 0.62rem bullet (3px radius) in the Chi list. Borders are always 1px hairlines.
+Corners are softly rounded throughout, in steps: 0.35rem for inline code, 6px for small controls (segment buttons, tooltip, theme toggle at 8px), 10px for the primary button and install pill (9px for the segment track), 14px for code windows, and fully rounded for the language chip. The signature silhouette is the **rounded diamond**, a square rotated 45 degrees with about 18% corner radius. It appears in the mark, the hero slabs, and as the 0.62rem bullet (3px radius) in the router list. Borders are always 1px hairlines.
 
 ## Components
 

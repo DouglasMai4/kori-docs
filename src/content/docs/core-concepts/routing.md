@@ -2,7 +2,7 @@
 title: Routing
 ---
 
-Kori routes are registered on any `chi.Router`. The routing engine is Chi — Kori adds no router of its own.
+Kori adds no router of its own. It registers routes on the one you give it: the standard `http.ServeMux`, or another such as Chi.
 
 ## Registering routes
 
@@ -15,10 +15,10 @@ kori.METHOD(router, pattern, handler, ...options)
 The router is always passed explicitly. Kori holds no global router state.
 
 ```go
-r := chi.NewRouter()
+mux := http.NewServeMux()
 
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
+kori.GET(mux, "/users", listUsers)
+kori.POST(mux, "/users", createUser)
 ```
 
 ## HTTP methods
@@ -26,22 +26,22 @@ kori.POST(r, "/users", createUser)
 Kori exports a function for each HTTP method:
 
 ```go
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
-kori.PUT(r, "/users/{id}", replaceUser)
-kori.PATCH(r, "/users/{id}", updateUser)
-kori.DELETE(r, "/users/{id}", deleteUser)
-kori.HEAD(r, "/users/{id}", headUser)
-kori.OPTIONS(r, "/users", optionsUsers)
+kori.GET(mux, "/users", listUsers)
+kori.POST(mux, "/users", createUser)
+kori.PUT(mux, "/users/{id}", replaceUser)
+kori.PATCH(mux, "/users/{id}", updateUser)
+kori.DELETE(mux, "/users/{id}", deleteUser)
+kori.HEAD(mux, "/users/{id}", headUser)
+kori.OPTIONS(mux, "/users", optionsUsers)
 ```
 
 ## Route parameters
 
-Chi's `{param}` syntax is used in patterns. Read a single parameter with `chi.URLParam`:
+Name parameters with `{param}` in the pattern. Read a single one with `r.PathValue`:
 
 ```go
 func getUser(w http.ResponseWriter, r *http.Request) error {
-    id := chi.URLParam(r, "id")
+    id := r.PathValue("id")
     // use id...
     return kori.JSON(w, http.StatusOK, user)
 }
@@ -70,30 +70,66 @@ func getPost(w http.ResponseWriter, r *http.Request) error {
 Patterns can be nested using `kori.Group`. See [Groups](/core-concepts/groups) for details.
 
 ```go
-api := kori.Group(r, "/api/v1")
+api := kori.Group(mux, "/api/v1")
 kori.GET(api, "/users", listUsers)       // GET /api/v1/users
 kori.GET(api, "/users/{id}", getUser)    // GET /api/v1/users/{id}
 ```
 
-## Working with Chi
+## Patterns
 
-Because Kori registers routes on `chi.Router`, everything Chi supports is available: named parameters, wildcards, and sub-routers.
+Kori passes patterns through unchanged, so they follow the rules of the router. These are the ones of [`http.ServeMux`](https://pkg.go.dev/net/http#hdr-Patterns-ServeMux) that surprise most people:
 
-Standard Chi handlers coexist with Kori handlers on the same router:
+| Pattern | Matches |
+| --- | --- |
+| `/users/{id}` | One segment: `/users/42`, not `/users/42/posts` |
+| `/files/{path...}` | The rest of the path: `/files/a/b.txt` |
+| `/{$}` | Only `/` |
+| `/` | Every path that no other route matches |
+| `/users/` | `/users/` and everything under it |
+
+- A `GET` route also answers `HEAD`.
+- When two patterns match, the more specific one wins, whatever the order of registration. If neither is more specific, as in `/users/{id}` and `/{kind}/me`, registration panics.
+- There are no regular expressions or partial segments such as `/{id}.json`. Validate the parameter with `BindPath` instead.
+
+## Plain handlers
+
+Anything registered directly on the mux works next to Kori routes:
 
 ```go
-r := chi.NewRouter()
-r.Use(middleware.Logger)
-r.Use(middleware.Recoverer)
+mux := http.NewServeMux()
 
-// Standard Chi handler
-r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
     w.Write([]byte("ok"))
 })
+mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
-// Kori handler
-kori.GET(r, "/users", listUsers)
-kori.POST(r, "/users", createUser)
+kori.GET(mux, "/users", listUsers)
 ```
 
-Chi middleware applied via `r.Use(...)` wraps all handlers — both Chi and Kori.
+Groups have a `Handle` method too, which adds the group's prefix and options:
+
+```go
+api := kori.Group(mux, "/api", authMiddleware)
+api.Handle("GET /export", exportHandler) // GET /api/export, authMiddleware applies
+```
+
+## The router
+
+`kori.Router` is a one-method interface:
+
+```go
+type Router interface {
+    Handle(pattern string, h http.Handler)
+}
+```
+
+`*http.ServeMux` and the groups returned by `kori.Group` and `kori.With` implement it. So does any router that accepts `"METHOD /path"` patterns and fills `r.PathValue`, such as [Chi](/guides/chi).
+
+Use it to split registration across packages without tying them to one router:
+
+```go
+func Routes(r kori.Router, h *UserHandler) {
+    kori.GET(r, "/users", h.List)
+    kori.POST(r, "/users", h.Create)
+}
+```

@@ -13,10 +13,12 @@ const { lang } = Astro.locals.starlightRoute;
   {versions.map(({ version, date }, i) => (
     <li>
       <a class="version" href={versionHash(version, i) || '#_top'}>v{version}</a>
-      <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date, lang)}</time>
-      <a class="github" href={githubReleaseUrl(module, version)} aria-label={`GitHub: v${version}`}>
-        GitHub <Icon name="hugeicons:arrow-up-right-01" aria-hidden="true" />
-      </a>
+      <time datetime={date?.toISOString().slice(0, 10)}>{formatDate(date, lang)}</time>
+      {date && (
+        <a class="github" href={githubReleaseUrl(module, version)} aria-label={`GitHub: v${version}`}>
+          GitHub <Icon name="hugeicons:arrow-up-right-01" aria-hidden="true" />
+        </a>
+      )}
     </li>
   ))}
 </ul>

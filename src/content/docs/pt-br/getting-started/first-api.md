@@ -6,7 +6,7 @@ Esta página constrói uma API CRUD pequena mas completa — uma lista de tarefa
 
 ## Criar um router
 
-O Chi fornece o router. O Kori registra handlers nele.
+O router é o `http.ServeMux` da biblioteca padrão. O Kori registra handlers nele.
 
 ```go
 package main
@@ -14,29 +14,25 @@ package main
 import (
     "net/http"
 
-    "github.com/go-chi/chi/v5"
-    "github.com/go-chi/chi/v5/middleware"
     "github.com/douglasmai4/kori"
 )
 
 func main() {
-    r := chi.NewRouter()
-    r.Use(middleware.Logger)
-    r.Use(middleware.Recoverer)
+    mux := http.NewServeMux()
 
-    http.ListenAndServe(":8080", r)
+    http.ListenAndServe(":8080", mux)
 }
 ```
 
 ## Registrar rotas
 
-Use `kori.GET`, `kori.POST`, etc. no lugar de `r.Get`, `r.Post`. A única diferença é que o handler retorna `error`.
+Use `kori.GET`, `kori.POST`, etc. no lugar de `mux.HandleFunc("GET /todos", ...)`. O handler retorna `error`.
 
 ```go
-kori.GET(r, "/todos", listTodos)
-kori.POST(r, "/todos", createTodo)
-kori.GET(r, "/todos/{id}", getTodo)
-kori.DELETE(r, "/todos/{id}", deleteTodo)
+kori.GET(mux, "/todos", listTodos)
+kori.POST(mux, "/todos", createTodo)
+kori.GET(mux, "/todos/{id}", getTodo)
+kori.DELETE(mux, "/todos/{id}", deleteTodo)
 ```
 
 ## Retornar JSON
@@ -56,7 +52,7 @@ Retorne um `HTTPError` de qualquer handler. O Kori escreve a resposta de erro JS
 
 ```go
 func getTodo(w http.ResponseWriter, r *http.Request) error {
-    id := chi.URLParam(r, "id")
+    id := r.PathValue("id")
     todo, ok := store[id]
     if !ok {
         return kori.NotFound("todo not found")
@@ -77,8 +73,6 @@ import (
     "net/http"
     "sync"
 
-    "github.com/go-chi/chi/v5"
-    "github.com/go-chi/chi/v5/middleware"
     "github.com/douglasmai4/kori"
 )
 
@@ -99,16 +93,14 @@ var (
 )
 
 func main() {
-    r := chi.NewRouter()
-    r.Use(middleware.Logger)
-    r.Use(middleware.Recoverer)
+    mux := http.NewServeMux()
 
-    kori.GET(r, "/todos", listTodos)
-    kori.POST(r, "/todos", createTodo)
-    kori.GET(r, "/todos/{id}", getTodo)
-    kori.DELETE(r, "/todos/{id}", deleteTodo)
+    kori.GET(mux, "/todos", listTodos)
+    kori.POST(mux, "/todos", createTodo)
+    kori.GET(mux, "/todos/{id}", getTodo)
+    kori.DELETE(mux, "/todos/{id}", deleteTodo)
 
-    http.ListenAndServe(":8080", r)
+    http.ListenAndServe(":8080", mux)
 }
 
 func listTodos(w http.ResponseWriter, r *http.Request) error {
@@ -140,7 +132,7 @@ func createTodo(w http.ResponseWriter, r *http.Request) error {
 }
 
 func getTodo(w http.ResponseWriter, r *http.Request) error {
-    id := chi.URLParam(r, "id")
+    id := r.PathValue("id")
 
     mu.RLock()
     defer mu.RUnlock()
@@ -153,7 +145,7 @@ func getTodo(w http.ResponseWriter, r *http.Request) error {
 }
 
 func deleteTodo(w http.ResponseWriter, r *http.Request) error {
-    id := chi.URLParam(r, "id")
+    id := r.PathValue("id")
 
     mu.Lock()
     defer mu.Unlock()

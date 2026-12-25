@@ -12,7 +12,7 @@ Como é construído inteiramente sobre a API pública de `Option`, o módulo viv
 go get github.com/douglasmai4/kori/openapi
 ```
 
-Requer `github.com/douglasmai4/kori` e Go 1.26+.
+Requer `github.com/douglasmai4/kori` v1 e Go 1.26+.
 
 ## Início rápido
 
@@ -26,7 +26,6 @@ import (
 
     "github.com/douglasmai4/kori"
     kopenapi "github.com/douglasmai4/kori/openapi"
-    "github.com/go-chi/chi/v5"
 )
 
 type Todo struct {
@@ -41,9 +40,9 @@ func main() {
         Version: "1.0.0",
     })
 
-    r := chi.NewRouter()
+    mux := http.NewServeMux()
 
-    kori.GET(r, "/todos", listTodos,
+    kori.GET(mux, "/todos", listTodos,
         spec.Route(kopenapi.RouteConfig{
             Summary: "List todos",
             Tags:    []string{"todos"},
@@ -54,20 +53,21 @@ func main() {
     )
 
     // Sirva a especificação e uma UI interativa
-    r.Get("/openapi.json", spec.JSONHandler())
-    r.Get("/docs", spec.ScalarHandler("/openapi.json"))
+    mux.Handle("GET /openapi.json", spec.JSONHandler())
+    mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json"))
 
-    http.ListenAndServe(":8080", r)
+    http.ListenAndServe(":8080", mux)
 }
 ```
 
 `spec.Route` retorna uma `kori.Option`, então vai no mesmo slot variádico que `kori.Use`, como último argumento de qualquer `kori.GET`, `kori.POST`, e assim por diante. No momento do registro, ele lê o método e o padrão resolvidos da rota (incluindo qualquer prefixo de [grupo](/pt-br/core-concepts/groups)) e registra uma operação na especificação.
 
-As três partes a seguir cobrem o resto do módulo:
+As partes a seguir cobrem o resto do módulo:
 
 - [Documentando Rotas](/pt-br/openapi/routes) - os campos do `RouteConfig` e como params, bodies e respostas se tornam operações.
 - [Geração de Schemas](/pt-br/openapi/schemas) - como structs Go e suas tags viram JSON schemas.
 - [Segurança](/pt-br/openapi/security) - declarando esquemas de autenticação e aplicando-os globalmente ou por rota.
+- [Conferindo nos Testes](/pt-br/openapi/testing) - fazendo seus testes falharem quando um handler e a documentação dele discordam.
 
 ## Config
 
@@ -92,24 +92,24 @@ Apenas `Title` e `Version` são exigidos pela especificação OpenAPI; `Descript
 O `Spec` constrói o documento de forma preguiçosa a cada requisição, então qualquer rota registrada, mesmo depois dos handlers estarem conectados, é refletida. Dois handlers o serializam:
 
 ```go
-r.Get("/openapi.json", spec.JSONHandler())
-r.Get("/openapi.yaml", spec.YAMLHandler())
+mux.Handle("GET /openapi.json", spec.JSONHandler())
+mux.Handle("GET /openapi.yaml", spec.YAMLHandler())
 ```
 
-Ambos são valores `http.HandlerFunc` comuns, então montam em qualquer `chi.Router` (ou mux do `net/http`) sem passar por `kori.GET` eles não fazem parte da sua API documentada.
+Ambos são valores `http.HandlerFunc` comuns, então são montados direto no router, sem passar por `kori.GET`: eles não fazem parte da sua API documentada. No Chi, use `r.Get("/openapi.json", spec.JSONHandler())`.
 
 ## UI do Scalar
 
 O [Scalar](https://scalar.com) é uma UI de referência de API, como o Swagger UI mas mais rápida e limpa. `ScalarHandler` serve uma página pronta que carrega sua especificação a partir da URL que você passa:
 
 ```go
-r.Get("/docs", spec.ScalarHandler("/openapi.json"))
+mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json"))
 ```
 
 O argumento é a URL onde a especificação JSON é servida, não a especificação em si, o Scalar a busca a partir do navegador. Passe um `ScalarOptions` para personalizar a página:
 
 ```go
-r.Get("/docs", spec.ScalarHandler("/openapi.json", kopenapi.ScalarOptions{
+mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json", kopenapi.ScalarOptions{
     Theme:              "purple",
     DarkMode:           true,
     HideModels:         false,
@@ -128,13 +128,13 @@ r.Get("/docs", spec.ScalarHandler("/openapi.json", kopenapi.ScalarOptions{
 | `DefaultOpenAllTags` | Expande todos os grupos de tags por padrão |
 | `CustomCSS` | CSS extra injetado na página |
 
-## Convivência com o Chi puro
+## Rotas não documentadas
 
-O módulo nunca assume o roteamento ele observa os registros através do ponto de extensão `Option`. Uma rota registrada sem `spec.Route(...)`, ou registrada diretamente com `r.Get`, é invisível para a especificação:
+O módulo nunca assume o roteamento: ele observa os registros através do ponto de extensão `Option`, em qualquer router que o Kori suporte. Uma rota registrada sem `spec.Route(...)`, ou registrada diretamente no mux, é invisível para a especificação:
 
 ```go
-r.Get("/health", healthHandler)                   // não documentada
-kori.GET(r, "/todos", listTodos, spec.Route(cfg)) // documentada
+mux.HandleFunc("GET /health", healthHandler)        // não documentada
+kori.GET(mux, "/todos", listTodos, spec.Route(cfg)) // documentada
 ```
 
 Isso permite documentar a superfície pública da sua API deixando de fora health checks, endpoints internos e os próprios handlers da especificação.

@@ -53,7 +53,7 @@ func (s *Spec) Route(cfg RouteConfig) kori.Option
 Returns a `kori.Option` that adds the route to the document. Pass it as the last argument to any method function.
 
 ```go
-kori.GET(r, "/todos", listTodos, spec.Route(openapi.RouteConfig{
+kori.GET(mux, "/todos", listTodos, spec.Route(openapi.RouteConfig{
     Summary:   "List all todos",
     Params:    &ListParams{},
     Responses: map[int]any{200: &TodoList{}},
@@ -81,10 +81,25 @@ type RouteConfig struct {
 | --- | --- |
 | `OperationID` | Explicit operation id. Generated from method and path when empty. |
 | `Params` | Pointer to a struct with `path`, `query` and `header` tags. Each field becomes a parameter. |
-| `Body` | Pointer to the JSON request body type. |
+| `Body` | Pointer to the request body type. Documented as JSON unless wrapped in [`Form` or `Multipart`](#form-and-multipart). |
 | `Responses` | Status code → response type. `nil` documents a response with no body. |
 | `Security` | Overrides the global security for this route. |
 | `NoSecurity` | Marks the route as public even when global security is set. |
+
+### Form and Multipart
+
+```go
+func Form(body any) any
+func Multipart(body any) any
+```
+
+Mark a `Body` read with `kori.BindForm` or `kori.BindMultipart`, so it is documented as `application/x-www-form-urlencoded` or `multipart/form-data`. Only fields with a `form` tag count, and `*multipart.FileHeader` fields become binary content.
+
+```go
+kori.POST(mux, "/avatar", uploadAvatar, spec.Route(openapi.RouteConfig{
+    Body: openapi.Multipart(&AvatarUpload{}),
+}))
+```
 
 ### Defaults and envelopes
 
@@ -102,13 +117,13 @@ func Raw(body any) any
 
 `Responses` and `Security` are options for [`kori.With`](/reference/kori#with): they set default responses and security for every documented route on a router. `SetDefaultResponses` applies to the whole spec. Precedence is spec < router < `RouteConfig`; `RouteConfig.Security` and `NoSecurity` override router security.
 
-`SetSuccessEnvelope` wraps every 2xx body in a template that uses `Data` as the payload placeholder. `SetErrorEnvelope` documents 4xx/5xx responses declared with a `nil` body. `Raw` opts one response out of the envelope.
+`SetSuccessEnvelope` wraps every 2xx body in a template that uses `Data` as the payload placeholder. `SetErrorEnvelope` documents 4xx/5xx responses declared with a `nil` body. `Raw` opts one response out of the envelopes, and `Raw(nil)` documents a response without a body.
 
 ```go
 spec.SetSuccessEnvelope(SuccessResponse[openapi.Data]{})
 spec.SetErrorEnvelope(ErrorResponse{})
 
-authed := kori.With(r,
+authed := kori.With(mux,
     kori.Use(authMiddleware),
     spec.Security(openapi.Require("bearer")),
     spec.Responses(map[int]any{401: nil}),
@@ -126,9 +141,9 @@ func (s *Spec) ScalarHandler(specURL string, opts ...ScalarOptions) http.Handler
 ```
 
 ```go
-r.Get("/openapi.json", spec.JSONHandler())
-r.Get("/openapi.yaml", spec.YAMLHandler())
-r.Get("/docs", spec.ScalarHandler("/openapi.json"))
+mux.Handle("GET /openapi.json", spec.JSONHandler())
+mux.Handle("GET /openapi.yaml", spec.YAMLHandler())
+mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json"))
 ```
 
 `ScalarHandler` serves an HTML page that loads [Scalar](https://scalar.com) from jsDelivr and points it at `specURL`. It uses the kori theme by default; `CustomCSS` is applied after the theme.
@@ -154,7 +169,8 @@ Struct types are converted by reflection and registered once under `#/components
 | --- | --- |
 | `json` | Property name; `json:"-"` omits the field |
 | `path`, `query`, `header` | Parameter name and location inside `Params` |
-| `validate` | Adds `required`, length, range, `format` and `enum` constraints |
+| `form` | Property name inside `Form` and `Multipart` bodies |
+| `validate` | Adds `required`, length, range, item count, `format` and `enum` constraints |
 | `doc` | Sets `description` |
 | `example` | Sets `example`, typed to the field |
 
@@ -218,6 +234,16 @@ type OAuthFlow struct {
 }
 ```
 
+## openapitest
+
+```go
+import "github.com/douglasmai4/kori/openapi/openapitest"
+
+func Check(t testing.TB, doc *openapi.Spec, h http.Handler) http.Handler
+```
+
+Returns a handler that serves requests with `h` and fails `t` when a documented route reads or answers something its `RouteConfig` does not declare. See [Checking in Tests](/openapi/testing).
+
 ## Document types
 
 These mirror the OpenAPI 3.1 objects and are exported for inspection and tooling. You rarely build them by hand.
@@ -229,6 +255,6 @@ These mirror the OpenAPI 3.1 objects and are exported for inspection and tooling
 | `RequestBody` | Request Body |
 | `Response`, `Responses` | Response, Responses |
 | `MediaType` | Media Type |
-| `Schema` | Schema (3.1, `type` may be a list for nullable) |
+| `Schema` | Schema (3.1, `type` may be a list for nullable, and `anyOf` a reference or null) |
 | `SecurityScheme` | Security Scheme |
 | `SecurityRequirement` | Security Requirement |

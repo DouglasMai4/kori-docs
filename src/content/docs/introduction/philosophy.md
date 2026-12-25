@@ -20,16 +20,16 @@ This means any Go developer can read a Kori handler without learning new abstrac
 
 ## Built on standards
 
-Kori does not reinvent what already exists. It connects existing, well-maintained pieces:
+Kori does not reinvent what the standard library already does well:
 
 | Layer                             | Provided by                                                             |
 | --------------------------------- | ----------------------------------------------------------------------- |
 | HTTP server and handler interface | `net/http` (stdlib)                                                     |
-| Routing and middleware            | [Chi](https://github.com/go-chi/chi)                                    |
-| Struct validation                 | [go-playground/validator](https://github.com/go-playground/validator)   |
+| Routing                           | `http.ServeMux` (stdlib), or [Chi](/guides/chi)                         |
+| Struct validation                 | Kori, with the `validate` tags Go developers already know               |
 | OpenAPI 3.1 spec generation       | [`kori/openapi`](https://github.com/douglasmai4/kori/tree/main/openapi) |
 
-Each dependency was chosen because it is stable, idiomatic, and already widely used in the Go ecosystem. Kori's job is to wire them together cleanly, not to replace them.
+The main module has no dependencies, so adding Kori adds only Kori to your `go.sum`. When the built-in pieces are not enough, you can bring your own: any router with a `Handle(pattern, handler)` method, and any validator through [`kori.SetValidator`](/core-concepts/validation#using-another-validator).
 
 ## Small and focused
 
@@ -82,7 +82,7 @@ func LogRoute(log *slog.Logger) kori.Option {
     }
 }
 
-kori.GET(r, "/users", listUsers, LogRoute(log))
+kori.GET(mux, "/users", listUsers, LogRoute(log))
 ```
 
 Options compose naturally — pass as many as needed, in any order.

@@ -74,7 +74,7 @@ spec.SetErrorEnvelope(ErrorResponse{})
 Routes keep declaring only the payload:
 
 ```go
-kori.GET(r, "/todos/{id}", getTodo, spec.Route(kopenapi.RouteConfig{
+kori.GET(mux, "/todos/{id}", getTodo, spec.Route(kopenapi.RouteConfig{
     Params: TodoIDParams{},
     Responses: map[int]any{
         200: Todo{}, // documented as SuccessResponse_Todo
@@ -111,6 +111,8 @@ Wrap a body in `kopenapi.Raw` for responses that do not use the envelope, such a
 ```go
 Responses: map[int]any{200: kopenapi.Raw(HealthStatus{})}
 ```
+
+`kopenapi.Raw(nil)` documents a response without a body, such as a `404` that skips your error handler. A plain `nil` would get the error envelope.
 
 ## With group defaults
 

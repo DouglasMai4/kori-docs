@@ -9,66 +9,93 @@ tableOfContents:
 import "github.com/douglasmai4/kori"
 ```
 
-Requires Go 1.26+ and `github.com/go-chi/chi/v5`.
+Requires Go 1.26+ and has no dependencies.
 
 ## Routing
 
 ### Method functions
 
 ```go
-func GET(r chi.Router, pattern string, h Handler, opts ...Option)
-func POST(r chi.Router, pattern string, h Handler, opts ...Option)
-func PUT(r chi.Router, pattern string, h Handler, opts ...Option)
-func PATCH(r chi.Router, pattern string, h Handler, opts ...Option)
-func DELETE(r chi.Router, pattern string, h Handler, opts ...Option)
-func HEAD(r chi.Router, pattern string, h Handler, opts ...Option)
-func OPTIONS(r chi.Router, pattern string, h Handler, opts ...Option)
+func GET(r Router, pattern string, h Handler, opts ...Option)
+func POST(r Router, pattern string, h Handler, opts ...Option)
+func PUT(r Router, pattern string, h Handler, opts ...Option)
+func PATCH(r Router, pattern string, h Handler, opts ...Option)
+func DELETE(r Router, pattern string, h Handler, opts ...Option)
+func HEAD(r Router, pattern string, h Handler, opts ...Option)
+func OPTIONS(r Router, pattern string, h Handler, opts ...Option)
 ```
 
-Register `h` on `r` for the given HTTP method. `r` can be any `chi.Router`, including a `*kori.Router` returned by `Group`. Errors returned by `h` are passed to the current [`ErrorHandler`](#errorhandler).
+Register `h` on `r` for the given HTTP method. `r` can be an `*http.ServeMux`, a group, or any other [`Router`](#router). The pattern follows the rules of that router. Errors returned by `h` are passed to [`HandleError`](#handleerror).
 
 ```go
-kori.GET(r, "/users", listUsers)
-kori.GET(r, "/users/{id}", getUser, kori.Use(adminOnly))
+kori.GET(mux, "/users", listUsers)
+kori.GET(mux, "/users/{id}", getUser, kori.Use(adminOnly))
 ```
 
 ### Group
 
 ```go
-func Group(r chi.Router, prefix string, middlewares ...Middleware) *Router
+func Group(r Router, prefix string, middlewares ...Middleware) *RouteGroup
 ```
 
-Creates a sub-router mounted at `prefix` with the given middlewares. Groups nest; the full prefix is tracked so options like OpenAPI see the complete path.
+Returns a router that adds `prefix` and the given middlewares to every route registered on it. Groups nest, and options like OpenAPI see the complete path. Options and middlewares of `r` run first. The middlewares run only for the group's routes, not for unmatched paths under the prefix.
 
 ```go
-users := kori.Group(r, "/users", authMiddleware)
-kori.GET(users, "/", listUsers)
+users := kori.Group(mux, "/users", authMiddleware)
+kori.GET(users, "/", listUsers) // GET /users
 kori.GET(users, "/{id}", getUser)
 ```
 
 ### With
 
 ```go
-func With(r chi.Router, opts ...Option) *Router
+func With(r Router, opts ...Option) *RouteGroup
 ```
 
 Returns a router with the same prefix as `r` that applies `opts` to every route registered on it, before the route's own options. Options of `r` are inherited, and groups created from the result inherit them too.
 
 ```go
-authed := kori.With(r, kori.Use(authMiddleware))
+authed := kori.With(mux, kori.Use(authMiddleware))
 kori.GET(authed, "/me", me)
 ```
 
 ### Router
 
 ```go
-type Router struct {
-    chi.Router
-    // unexported prefix and default options
+type Router interface {
+    Handle(pattern string, h http.Handler)
 }
 ```
 
-Returned by `Group` and `With`. It embeds `chi.Router`, so every Chi method (`Use`, `With`, `Get`, `Mount`…) is available. The `With` method is Chi's and adds inline middleware; the `kori.With` function adds options.
+Where routes are registered. `*http.ServeMux` and `*RouteGroup` implement it, and so does any router that accepts `"METHOD /path"` patterns and fills `http.Request.PathValue`, such as `chi.Router`.
+
+### RouteGroup
+
+```go
+type RouteGroup struct {
+    // unexported fields
+}
+
+func (g *RouteGroup) Handle(pattern string, h http.Handler)
+```
+
+Returned by `Group` and `With`. `Handle` registers a standard `http.Handler` with the prefix and options of the group. The pattern may start with a method, as in `http.ServeMux`:
+
+```go
+api.Handle("GET /files/{path...}", fileServer)
+```
+
+### MuxErrors
+
+```go
+func MuxErrors(mux *http.ServeMux, onError ErrorHandler) http.Handler
+```
+
+Serves `mux`, sending its own `404` and `405` responses to `onError`, or to the default error handler if it is `nil`. Responses written by your handlers are not affected.
+
+```go
+http.ListenAndServe(":8080", kori.MuxErrors(mux, nil))
+```
 
 ### Use
 
@@ -76,10 +103,10 @@ Returned by `Group` and `With`. It embeds `chi.Router`, so every Chi method (`Us
 func Use(middlewares ...Middleware) Option
 ```
 
-Attaches middlewares to a single route, in order, without creating a sub-router.
+Attaches middlewares, in order, to a single route or, through `With`, to every route of a router.
 
 ```go
-kori.GET(r, "/admin", adminHandler, kori.Use(authMiddleware, auditMiddleware))
+kori.GET(mux, "/admin", adminHandler, kori.Use(authMiddleware, auditMiddleware))
 ```
 
 ## Handlers and options
@@ -98,7 +125,7 @@ A standard handler signature that returns an `error`. Return `nil` after writing
 type Middleware = func(http.Handler) http.Handler
 ```
 
-An alias for the standard middleware shape. Any Chi or `net/http` middleware works unchanged.
+An alias for the standard middleware shape. Any `net/http` middleware works unchanged.
 
 ### Option
 
@@ -106,7 +133,7 @@ An alias for the standard middleware shape. Any Chi or `net/http` middleware wor
 type Option func(*RouteInfo)
 ```
 
-Configures a route at registration time. `Use` and `openapi.Spec.Route` are options; you can write your own to build route loggers or registries.
+Configures a route at registration time. `Use`, `OnError`, `MaxBodyBytes` and `openapi.Spec.Route` are options; you can write your own to build route loggers or registries.
 
 ### RouteInfo
 
@@ -129,7 +156,7 @@ Store and read values shared between options during registration, such as group 
 
 ## Binding
 
-All binders decode into `dst` — a non-nil pointer to a struct — and then validate it with [go-playground/validator](https://github.com/go-playground/validator) using `validate` tags. Decode errors return **400**; validation errors return **422** with `[]ValidationDetail` as details. Any other `dst` returns [`ErrInvalidBindTarget`](#errinvalidbindtarget).
+All binders decode into `dst` — a non-nil pointer to a struct — and then validate it with its [`validate` tags](/core-concepts/validation#rules). Decode errors, including numbers that overflow their field, return **400**; validation errors return **422** with `[]ValidationDetail` as details. Any other `dst` returns [`ErrInvalidBindTarget`](#errinvalidbindtarget).
 
 Fields can be any scalar type, any type implementing `encoding.TextUnmarshaler` (`time.Time`, `netip.Addr`, UUID types) or a pointer to one of them. Fields of embedded structs are bound as well.
 
@@ -137,7 +164,7 @@ Fields can be any scalar type, any type implementing `encoding.TextUnmarshaler` 
 | --- | --- | --- |
 | `BindJSON(r, dst)` | Request body (JSON) | `json` |
 | `BindQuery(r, dst)` | URL query string | `query` |
-| `BindPath(r, dst)` | Chi URL params | `path` |
+| `BindPath(r, dst)` | Path params (`r.PathValue`) | `path` |
 | `BindHeader(r, dst)` | Request headers | `header` |
 | `BindForm(r, dst)` | `application/x-www-form-urlencoded` | `form` |
 | `BindMultipart(r, dst)` | `multipart/form-data` values and files | `form` |
@@ -165,7 +192,7 @@ Slice fields collect repeated keys: `?tag=a&tag=b` fills `[]string{"a", "b"}`.
 func BindPath(r *http.Request, dst any) error
 ```
 
-Reads values with `chi.URLParam`. Requires the request to have been routed by Chi.
+Reads values with `r.PathValue`, which the router fills.
 
 ### BindHeader
 
@@ -181,7 +208,7 @@ Reads values with `r.Header.Get`, so names are case-insensitive.
 func BindForm(r *http.Request, dst any) error
 ```
 
-Parses and decodes `r.PostForm`. Returns **400** `cannot parse form body` when parsing fails.
+Parses and decodes `r.PostForm`. Returns **400** `cannot parse form body` when parsing fails and **413** when the body exceeds `MaxBodyBytes`.
 
 ### BindMultipart
 
@@ -189,7 +216,7 @@ Parses and decodes `r.PostForm`. Returns **400** `cannot parse form body` when p
 func BindMultipart(r *http.Request, dst any) error
 ```
 
-Decodes values and files. File fields must be `*multipart.FileHeader` or `[]*multipart.FileHeader`. Returns **400** `cannot parse multipart form` when parsing fails.
+Decodes values and files. File fields must be `*multipart.FileHeader` or `[]*multipart.FileHeader`. Returns **400** `cannot parse multipart form` when parsing fails and **413** when the body exceeds `MaxBodyBytes`.
 
 ### Bind
 
@@ -202,11 +229,26 @@ Runs path, query and header decoding into the same struct, then validates once. 
 ### Limits
 
 ```go
-func SetMaxBodyBytes(n int64)       // BindJSON body limit, default 4 MB
-func SetMaxMultipartMemory(n int64) // in-memory multipart limit, default 32 MB
+func MaxBodyBytes(n int64) Option       // JSON, forms and multipart, files included
+func MaxMultipartMemory(n int64) Option // multipart bytes kept in memory
 ```
 
-Global settings. Call them during startup.
+Options for a router, group or route. A body over `MaxBodyBytes` returns **413**. Without it, JSON bodies are limited to 4 MB, URL-encoded forms to 10 MB, and multipart bodies are not limited.
+
+```go
+func SetMaxBodyBytes(n int64)       // JSON only, default 4 MB
+func SetMaxMultipartMemory(n int64) // default 32 MB
+```
+
+Defaults for the whole process. Call them during startup.
+
+### SetValidator
+
+```go
+func SetValidator(fn func(v any) error)
+```
+
+Replaces the built-in validator in every `Bind*` function. `fn` receives the bind destination, and its error is returned as is. A `nil` `fn` restores the built-in validator. See [Using another validator](/core-concepts/validation#using-another-validator).
 
 ### ValidationDetail
 
@@ -239,7 +281,7 @@ func Redirect(w http.ResponseWriter, r *http.Request, status int, url string) er
 | `NoContent` | `204 No Content` with no body |
 | `Redirect` | A redirect to `url`; `status` is `301`, `302`, `303`, `307` or `308` |
 
-Each returns the write error, so `return kori.JSON(...)` is the idiomatic last line of a handler.
+`JSON` encodes `v` before writing anything, so a value that cannot be encoded becomes a `500` instead of a broken response. Each function returns its error, so `return kori.JSON(...)` is the idiomatic last line of a handler.
 
 ## Errors
 
@@ -289,12 +331,41 @@ Returned by every `Bind*` function when `dst` is not a non-nil pointer to a stru
 
 ```go
 type ErrorHandler func(w http.ResponseWriter, r *http.Request, err error)
-
-func SetErrorHandler(h ErrorHandler)
-func GetErrorHandler() ErrorHandler
 ```
 
-Receives every error a handler returns. The default writes `*HTTPError` values as JSON and turns any other error into `500 {"message":"internal server error"}`. `SetErrorHandler` is global and safe for concurrent use. See [Custom error responses](/guides/custom-errors).
+Writes the response for an error returned by a handler. The default writes `*HTTPError` values as JSON and turns any other error into `500 {"message":"internal server error"}`. See [Custom error responses](/guides/custom-errors).
+
+### OnError
+
+```go
+func OnError(h ErrorHandler) Option
+```
+
+Sets the error handler of a router, group or route. The most specific one wins.
+
+```go
+api := kori.With(mux, kori.OnError(writeAPIError))
+```
+
+### SetErrorHandler
+
+```go
+func SetErrorHandler(h ErrorHandler)
+```
+
+Replaces the default error handler, used by every route without an `OnError`. It is safe for concurrent use.
+
+### HandleError
+
+```go
+func HandleError(w http.ResponseWriter, r *http.Request, err error)
+```
+
+Writes `err` with the error handler of the current route, or with the default one. Use it in middlewares, not inside an error handler, which would call itself.
+
+```go
+kori.HandleError(w, r, kori.Unauthorized("missing token"))
+```
 
 ## Server-Sent Events
 
@@ -304,7 +375,7 @@ Receives every error a handler returns. The default writes `*HTTPError` values a
 func NewSSEWriter(w http.ResponseWriter) (*SSEWriter, error)
 ```
 
-Sets the SSE headers, flushes them, and returns a writer. Returns `ErrStreamingNotSupported` when `w` does not implement `http.Flusher`.
+Sets the SSE headers, flushes them, and returns a writer. Returns `ErrStreamingNotSupported` when neither `w` nor any writer it wraps (through `Unwrap`) can flush, and no other error. A `Cache-Control` that is already set is kept.
 
 ### SSEWriter methods
 
@@ -335,10 +406,18 @@ type SSEEvent struct {
 }
 ```
 
-Empty fields are omitted. Multi-line `Data` is split into several `data:` lines.
+Empty fields are omitted. Multi-line `Data` is split into several `data:` lines. A line break in `ID` or `Event` makes `Send` return [`ErrInvalidSSEEvent`](#errinvalidsseevent).
 
 ### ErrStreamingNotSupported
 
 ```go
 var ErrStreamingNotSupported = errors.New("kori: response writer does not support streaming (does not implement http.Flusher)")
 ```
+
+### ErrInvalidSSEEvent
+
+```go
+var ErrInvalidSSEEvent = errors.New("kori: SSE event ID and name must not contain line breaks")
+```
+
+Returned by `Send` before writing anything.

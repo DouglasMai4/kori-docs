@@ -2,13 +2,9 @@
 title: Validation
 ---
 
-Kori integrates [`go-playground/validator`](https://github.com/go-playground/validator) and runs validation automatically as part of binding. There is no separate validation step.
+Kori has a built-in validator and runs it automatically as part of binding. There is no separate validation step and nothing to configure.
 
-## Validator integration
-
-Kori initializes a shared `*validator.Validate` instance with `WithRequiredStructEnabled`, which makes the `required` tag apply to structs and non-pointer fields consistently.
-
-The validator is shared across all binding calls and is initialized once. You do not need to configure or instantiate it yourself.
+It reads the same `validate` tags as [`go-playground/validator`](https://github.com/go-playground/validator), and its results are tested against it.
 
 ## Struct tags
 
@@ -23,26 +19,50 @@ type CreateUserInput struct {
 }
 ```
 
-Any tag supported by `go-playground/validator` is accepted. Common tags:
+Rules are separated by commas and all of them must pass. Join two with `|` to accept either: `email|e164`.
 
-| Tag | Meaning |
-|---|---|
-| `required` | Field must be present and non-zero |
-| `omitempty` | Skip validation if the field is zero |
-| `min=N` | Minimum length (string) or value (number) |
-| `max=N` | Maximum length (string) or value (number) |
-| `gte=N` | Greater than or equal to N |
-| `lte=N` | Less than or equal to N |
-| `gt=N` | Greater than N |
-| `lt=N` | Less than N |
-| `email` | Must be a valid email address |
-| `url` | Must be a valid URL |
-| `uuid4` | Must be a valid UUID v4 |
-| `uuid` | Must be a valid UUID (any version) |
-| `oneof=a b c` | Must be one of the listed values |
-| `len=N` | Must have exactly N characters |
+## Rules
 
-The tags above produce a human-readable `message` in the error response. Any other validator tag still works, but its `message` falls back to the raw error from `go-playground/validator`.
+| Rules | Applies to |
+| --- | --- |
+| `required` | Any type. The value must not be zero: `""`, `0`, `false` or `nil` |
+| `omitempty`, `omitnil` | Any type. Skips the remaining rules if the value is zero, or `nil` |
+| `min`, `max`, `len`, `gt`, `gte`, `lt`, `lte`, `eq`, `ne` | The value of numbers, the length of strings, slices and maps |
+| `gt`, `gte`, `lt`, `lte` without a parameter | `time.Time`, compared with the current time |
+| `oneof=a b 'c d'` | Strings and integers. Use quotes for values with spaces |
+| `email`, `url`, `uri`, `http_url`, `uuid`, `uuid3`, `uuid4`, `uuid5`, `ip`, `ipv4`, `ipv6`, `e164`, `datetime=2006-01-02` | Strings and types with a `String` method |
+| `alpha`, `alphanum`, `numeric`, `number`, `boolean`, `lowercase`, `uppercase`, `contains`, `excludes`, `startswith`, `endswith` | Strings and types with a `String` method |
+| `unique` | Slices and maps |
+| `eqfield`, `nefield`, `gtfield`, `gtefield`, `ltfield`, `ltefield` | Compares with another field of the same struct |
+| `required_if`, `required_unless`, `required_with`, `required_with_all`, `required_without`, `required_without_all` | Depends on other fields of the same struct |
+| `dive`, `keys`, `endkeys` | Slices and maps. The rules after `dive` validate each element |
+
+An unknown rule, or one that does not support the type of the field, panics the first time the struct is bound. A typo is never silently ignored.
+
+### Lists and nested structs
+
+Nested structs are always validated. The elements of a slice or map are validated only after `dive`:
+
+```go
+type CreateOrderInput struct {
+    Address Address     `json:"address"`                                 // validated
+    Items   []OrderItem `json:"items" validate:"required,max=50,dive"`   // each item is validated
+    Tags    []string    `json:"tags"  validate:"max=10,dive,min=2,max=30"` // each tag has 2 to 30 characters
+}
+```
+
+### Rules that depend on other fields
+
+These rules take the Go name of the other field, not its tag:
+
+```go
+type SignupInput struct {
+    Password string `json:"password" validate:"required,min=8"`
+    Confirm  string `json:"confirm"  validate:"eqfield=Password"`
+    Plan     string `json:"plan"     validate:"oneof=free pro"`
+    Card     string `json:"card"     validate:"required_if=Plan pro"`
+}
+```
 
 ## Automatic validation
 
@@ -65,7 +85,7 @@ The binding functions that validate are:
 |---|---|
 | `kori.BindJSON(r, dst)` | Request body (JSON) |
 | `kori.BindQuery(r, dst)` | URL query parameters |
-| `kori.BindPath(r, dst)` | Chi URL path parameters |
+| `kori.BindPath(r, dst)` | Path parameters |
 | `kori.BindHeader(r, dst)` | HTTP headers |
 | `kori.BindForm(r, dst)` | Form values (`application/x-www-form-urlencoded`) |
 | `kori.BindMultipart(r, dst)` | Multipart form data |
@@ -107,7 +127,7 @@ type ValidationDetail struct {
 
 ## Field names in errors
 
-Kori registers a tag name function on the validator. When reporting errors, field names are resolved from the binding tag of the struct — not the Go field name:
+When reporting errors, field names are resolved from the binding tag of the struct — not the Go field name:
 
 ```go
 type Query struct {
@@ -115,7 +135,7 @@ type Query struct {
 }
 ```
 
-A validation failure on `PageSize` reports `"field": "page_size"`, not `"field": "PageSize"`. The resolver checks tags in this order: `json`, `query`, `path`, `header`, `form`.
+A validation failure on `PageSize` reports `"field": "page_size"`, not `"field": "PageSize"`. Tags are checked in this order: `json`, `query`, `path`, `header`, `form`.
 
 ## Validation during binding
 
@@ -155,3 +175,20 @@ func getTodo(w http.ResponseWriter, r *http.Request) error {
     return kori.JSON(w, http.StatusOK, todo)
 }
 ```
+
+## Using another validator
+
+If you need a rule Kori does not have, `kori.SetValidator` replaces the built-in validator in every `Bind*` function. It receives the bind destination and its error is returned as is, so return an `*HTTPError` to control the response:
+
+```go
+validate := validator.New(validator.WithRequiredStructEnabled())
+
+kori.SetValidator(func(v any) error {
+    if err := validate.Struct(v); err != nil {
+        return kori.UnprocessableEntity("validation failed", err.Error())
+    }
+    return nil
+})
+```
+
+The [`validator` example](https://github.com/douglasmai4/kori/tree/main/examples/validator) shows how to keep the same `details` format with `go-playground/validator`.
