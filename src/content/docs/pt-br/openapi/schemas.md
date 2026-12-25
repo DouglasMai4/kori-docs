@@ -31,7 +31,7 @@ A reflexão lê cada regra `validate` e traduz as que têm equivalente no JSON s
 
 | tag validate | Saída no schema |
 | --- | --- |
-| `required` | Campo adicionado ao array `required` do schema |
+| `required` | Campo adicionado ao array `required` do schema, [em requisições](#em-respostas) |
 | `min=3`, `gte=3` (string) | `minLength: 3` |
 | `max=100`, `lte=100` (string) | `maxLength: 100` |
 | `min=1`, `gte=1` (numérico) | `minimum: 1` |
@@ -54,7 +54,7 @@ Regras sem equivalente, como `eqfield`, ficam fora da especificação. O Kori co
 
 ## Obrigatório e nullable
 
-Um campo é `required` quando sua tag `validate` contém `required` **e** não é um ponteiro. Campos ponteiro são o oposto: são tratados como nullable (seu tipo vira `["type", "null"]` no OpenAPI 3.1) e são sempre excluídos de `required`. Isso espelha como o Kori vincula campos opcionais, onde um `*string` distingue "ausente" de "vazio":
+Em uma requisição, um campo é `required` quando sua tag `validate` contém `required` **e** não é um ponteiro. Campos ponteiro são o oposto: são tratados como nullable (seu tipo vira `["type", "null"]` no OpenAPI 3.1) e são excluídos de `required`. Isso espelha como o Kori vincula campos opcionais, onde um `*string` distingue "ausente" de "vazio":
 
 ```go
 type UpdateTodoBody struct {
@@ -71,6 +71,25 @@ Um ponteiro para struct é documentado como uma referência ou `null`, para que 
 ```
 
 Em `[]*T` e `map[string]*T`, quando `T` é uma struct, os itens são documentados como `T`, nunca `null`.
+
+### Em respostas
+
+O significado de `required` depende de onde a struct é usada:
+
+| Struct usada em | Campos obrigatórios |
+| --- | --- |
+| Só respostas | Os que são sempre enviados: todo campo sem `omitempty` nem `omitzero` |
+| Alguma requisição, mesmo que uma resposta também a use | Os que têm `validate:"required"` |
+
+```go
+type Todo struct {
+    ID       int       `json:"id"`             // obrigatório
+    Deadline *Deadline `json:"deadline"`       // obrigatório, pode ser null
+    Note     string    `json:"note,omitempty"` // opcional
+}
+```
+
+Para documentar exatamente o que uma resposta envia, não reutilize a struct dela como corpo de requisição. Tipos com um método `MarshalJSON` seguem o `validate`, já que o Kori não tem como saber o que eles enviam.
 
 ## Tipos
 
@@ -95,7 +114,7 @@ Um schema recebe o nome do seu tipo Go. Quando dois pacotes têm um tipo com o m
 
 ## Structs embutidas e genéricos
 
-Structs embutidas (anônimas) são inlinadas seus campos e entradas `required` são mescladas no schema externo em vez de referenciadas separadamente:
+Structs embutidas (anônimas) sem nome na tag `json` são inlinadas: seus campos e entradas `required` são mescladas no schema externo em vez de referenciadas separadamente:
 
 ```go
 type Meta struct {

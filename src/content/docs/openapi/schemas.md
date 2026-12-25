@@ -31,7 +31,7 @@ The reflection reads each `validate` rule and translates the ones with a JSON-sc
 
 | validate tag | Schema output |
 | --- | --- |
-| `required` | Field added to the schema's `required` array |
+| `required` | Field added to the schema's `required` array, [in requests](#in-responses) |
 | `min=3`, `gte=3` (string) | `minLength: 3` |
 | `max=100`, `lte=100` (string) | `maxLength: 100` |
 | `min=1`, `gte=1` (numeric) | `minimum: 1` |
@@ -54,7 +54,7 @@ Rules without an equivalent, such as `eqfield`, are left out of the spec. Kori s
 
 ## Required and nullable
 
-A field is `required` when its `validate` tag contains `required` **and** it isn't a pointer. Pointer fields are the opposite: they are treated as nullable (their type becomes `["type", "null"]` in OpenAPI 3.1) and are always excluded from `required`. This mirrors how Kori binds optional fields, where a `*string` distinguishes "absent" from "empty":
+In a request, a field is `required` when its `validate` tag contains `required` **and** it isn't a pointer. Pointer fields are the opposite: they are treated as nullable (their type becomes `["type", "null"]` in OpenAPI 3.1) and are excluded from `required`. This mirrors how Kori binds optional fields, where a `*string` distinguishes "absent" from "empty":
 
 ```go
 type UpdateTodoBody struct {
@@ -71,6 +71,25 @@ A pointer to a struct is documented as a reference or `null`, so generated clien
 ```
 
 In `[]*T` and `map[string]*T`, where `T` is a struct, the items are documented as `T`, never `null`.
+
+### In responses
+
+What `required` means depends on where the struct is used:
+
+| Struct used in | Required fields |
+| --- | --- |
+| Responses only | Those always sent: every field without `omitempty` or `omitzero` |
+| Any request, even if a response uses it too | Those with `validate:"required"` |
+
+```go
+type Todo struct {
+    ID       int       `json:"id"`             // required
+    Deadline *Deadline `json:"deadline"`       // required, may be null
+    Note     string    `json:"note,omitempty"` // optional
+}
+```
+
+To document exactly what a response sends, do not reuse its struct as a request body. Types with a `MarshalJSON` method follow `validate`, since Kori cannot tell what they send.
 
 ## Types
 
@@ -95,7 +114,7 @@ A schema is named after its Go type. When two packages have a type with the same
 
 ## Embedded structs and generics
 
-Embedded (anonymous) structs are inlined their fields and `required` entries are merged into the outer schema rather than referenced separately:
+Embedded (anonymous) structs without a name in the `json` tag are inlined: their fields and `required` entries are merged into the outer schema rather than referenced separately:
 
 ```go
 type Meta struct {

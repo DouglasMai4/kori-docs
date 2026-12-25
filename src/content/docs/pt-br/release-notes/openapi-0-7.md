@@ -36,6 +36,7 @@ Veja em [Conferindo nos Testes](/pt-br/openapi/testing) o que ele compara e o qu
 - Tipos com o mesmo nome em pacotes diferentes ganham schemas separados, como `User` e `admin_User`. Antes, o primeiro era usado para os dois.
 - Maps documentam o tipo dos seus valores, e `int` é documentado como `int64`.
 - `[]byte` e tipos com `MarshalText` são documentados como strings, como são enviados.
+- Os campos que uma resposta sempre envia são [`required`](/pt-br/openapi/schemas#em-respostas), então os clientes gerados não os veem como opcionais.
 - Um ponteiro para struct é documentado como [nullable](/pt-br/openapi/schemas#obrigatório-e-nullable), e `null` faz parte do `enum` de um campo nullable.
 - `min`, `max` e `unique` em um slice viram `minItems`, `maxItems` e `uniqueItems`, e as regras depois de `dive` se aplicam aos itens.
 - `datetime` segue o seu layout: `2006-01-02` é documentado como `date`.

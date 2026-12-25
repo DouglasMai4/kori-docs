@@ -86,6 +86,7 @@ Compare a especificação antes e depois da atualização e gere de novo os clie
 - **`int`** é documentado como `int64`, e maps documentam o tipo dos seus valores.
 - **`[]byte` e tipos com `MarshalText`** são documentados como strings, como são enviados. Tipos com `MarshalJSON` e sem campos exportados aceitam qualquer valor.
 - **Ponteiros para struct** são documentados como nullable, com `anyOf`, e um campo nullable com `oneof` inclui `null` no `enum`. Os clientes gerados agora veem que esses campos podem ser `null`.
+- **Campos de uma resposta** são `required` quando são sempre enviados, ou seja, sem `omitempty` nem `omitzero`. Os clientes gerados deixam de vê-los como opcionais. Uma struct também usada em uma requisição [continua seguindo o `validate`](/pt-br/openapi/schemas#em-respostas).
 - **Tipos com o mesmo nome** em pacotes diferentes ganham schemas separados, como `User` e `admin_User`. Antes, o primeiro era usado para os dois.
 - **`openapi.Raw(nil)`** documenta uma resposta sem corpo. Antes, um `4xx` ou `5xx` ainda recebia o envelope de erro.
 - **Rotas com `NoSecurity`** são documentadas como públicas quando há segurança global.
