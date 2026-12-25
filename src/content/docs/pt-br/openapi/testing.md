@@ -54,5 +54,5 @@ Os tipos Go podem ter nomes diferentes, desde que descrevam a mesma coisa. As re
 - Os itens de uma lista que estava vazia na resposta.
 
 :::note
-Um slice nil é enviado como `null`, que não corresponde a um array documentado, então ele é apontado. Retorne um slice vazio.
+Um slice nil é enviado como `null`, que não corresponde a um array documentado, então ele é apontado. Retorne um slice vazio. O mesmo vale para um ponteiro nil dentro de uma lista.
 :::

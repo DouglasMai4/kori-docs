@@ -169,7 +169,7 @@ mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json")) // Scalar UI
 ```
 
 - `RouteConfig`: `OperationID, Summary, Description, Tags, Deprecated, Params, Body, Responses, Security, NoSecurity`. `Body` is a pointer to the JSON body type; wrap it in `openapi.Form(&T{})` for `BindForm` or `openapi.Multipart(&T{})` for `BindMultipart`.
-- Schemas come from `json`, `validate` (required, min/max, len, email/uuid/url formats, oneof -> enum), `doc` (description) and `example` tags.
+- Schemas come from `json`, `validate` (required, min/max, len, email/uuid/url formats, oneof -> enum), `doc` (description) and `example` tags. Pointer fields are nullable, including pointers to structs (`anyOf` with null); items of `[]*T` are not.
 - Shared defaults: `spec.SetGlobalSecurity(openapi.Require("bearer"))`, `spec.SetDefaultResponses(map[int]any{500: nil})`, and per router `kori.With(r, kori.Use(auth), spec.Security(...), spec.Responses(map[int]any{401: nil}))`. Precedence: spec < router < route. `NoSecurity: true` marks a public route.
 - Envelopes: `spec.SetSuccessEnvelope(Envelope[openapi.Data]{})` wraps 2xx bodies (`openapi.Data` marks the payload); `spec.SetErrorEnvelope(ErrorBody{})` documents 4xx/5xx declared as `nil`; `openapi.Raw(&T{})` opts one response out, and `openapi.Raw(nil)` documents one without a body.
 - Security schemes: `BearerAuth`, `BasicAuth`, `APIKeyAuth(name, openapi.InHeader|InQuery|InCookie)`, `OAuth2(OAuthFlows)`, `OpenIDConnect(url)`; `Require(a, b)` = all of, several requirements = any of; `RequireScopes(scheme, scopes...)`.

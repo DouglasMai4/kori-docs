@@ -54,5 +54,5 @@ The Go types may have different names, as long as they describe the same thing. 
 - The items of a list that was empty in the response.
 
 :::note
-A nil slice is sent as `null`, which does not match a documented array, so it is reported. Return an empty slice instead.
+A nil slice is sent as `null`, which does not match a documented array, so it is reported. Return an empty slice instead. The same goes for a nil pointer inside a list.
 :::

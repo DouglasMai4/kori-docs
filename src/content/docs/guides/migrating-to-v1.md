@@ -85,6 +85,7 @@ Compare the spec before and after the upgrade, and regenerate clients built from
 - **Forms** need `Body: openapi.Form(x)` or `Body: openapi.Multipart(x)`. Unwrapped bodies are documented as JSON.
 - **`int`** is documented as `int64`, and maps document the type of their values.
 - **`[]byte` and types with `MarshalText`** are documented as strings, as they are sent. Types with `MarshalJSON` and no exported fields accept any value.
+- **Pointers to structs** are documented as nullable, with `anyOf`, and a nullable field with `oneof` includes `null` in its `enum`. Generated clients now see that these fields can be `null`.
 - **Types with the same name** in different packages get separate schemas, such as `User` and `admin_User`. Before, the first one was used for both.
 - **`openapi.Raw(nil)`** documents a response without a body. Before, a `4xx` or `5xx` still got the error envelope.
 - **`NoSecurity`** routes are documented as public when there is global security.

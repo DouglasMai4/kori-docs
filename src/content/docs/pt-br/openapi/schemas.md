@@ -54,7 +54,7 @@ Regras sem equivalente, como `eqfield`, ficam fora da especificação. O Kori co
 
 ## Obrigatório e nullable
 
-Um campo é `required` quando sua tag `validate` contém `required` **e** não é um ponteiro. Campos ponteiro são o oposto: são tratados como nullable seu tipo vira `["type", "null"]` no OpenAPI 3.1 e são sempre excluídos de `required`. Isso espelha como o Kori vincula campos opcionais, onde um `*string` distingue "ausente" de "vazio":
+Um campo é `required` quando sua tag `validate` contém `required` **e** não é um ponteiro. Campos ponteiro são o oposto: são tratados como nullable (seu tipo vira `["type", "null"]` no OpenAPI 3.1) e são sempre excluídos de `required`. Isso espelha como o Kori vincula campos opcionais, onde um `*string` distingue "ausente" de "vazio":
 
 ```go
 type UpdateTodoBody struct {
@@ -63,6 +63,14 @@ type UpdateTodoBody struct {
     Priority string  `json:"priority" validate:"required,oneof=low medium high"` // obrigatório
 }
 ```
+
+Um ponteiro para struct é documentado como uma referência ou `null`, para que os clientes gerados saibam que ele pode não vir:
+
+```json
+"deadline": { "anyOf": [{ "$ref": "#/components/schemas/Deadline" }, { "type": "null" }] }
+```
+
+Em `[]*T` e `map[string]*T`, quando `T` é uma struct, os itens são documentados como `T`, nunca `null`.
 
 ## Tipos
 

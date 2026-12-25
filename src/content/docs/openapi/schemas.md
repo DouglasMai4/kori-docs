@@ -54,7 +54,7 @@ Rules without an equivalent, such as `eqfield`, are left out of the spec. Kori s
 
 ## Required and nullable
 
-A field is `required` when its `validate` tag contains `required` **and** it isn't a pointer. Pointer fields are the opposite: they are treated as nullable their type becomes `["type", "null"]` in OpenAPI 3.1 and are always excluded from `required`. This mirrors how Kori binds optional fields, where a `*string` distinguishes "absent" from "empty":
+A field is `required` when its `validate` tag contains `required` **and** it isn't a pointer. Pointer fields are the opposite: they are treated as nullable (their type becomes `["type", "null"]` in OpenAPI 3.1) and are always excluded from `required`. This mirrors how Kori binds optional fields, where a `*string` distinguishes "absent" from "empty":
 
 ```go
 type UpdateTodoBody struct {
@@ -63,6 +63,14 @@ type UpdateTodoBody struct {
     Priority string  `json:"priority" validate:"required,oneof=low medium high"` // required
 }
 ```
+
+A pointer to a struct is documented as a reference or `null`, so generated clients know that it may be missing:
+
+```json
+"deadline": { "anyOf": [{ "$ref": "#/components/schemas/Deadline" }, { "type": "null" }] }
+```
+
+In `[]*T` and `map[string]*T`, where `T` is a struct, the items are documented as `T`, never `null`.
 
 ## Types
 

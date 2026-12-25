@@ -255,6 +255,6 @@ Espelham os objetos do OpenAPI 3.1 e são exportados para inspeção e ferrament
 | `RequestBody` | Request Body |
 | `Response`, `Responses` | Response, Responses |
 | `MediaType` | Media Type |
-| `Schema` | Schema (3.1, `type` pode ser lista para nullable) |
+| `Schema` | Schema (3.1, `type` pode ser lista para nullable, e `anyOf` uma referência ou null) |
 | `SecurityScheme` | Security Scheme |
 | `SecurityRequirement` | Security Requirement |
