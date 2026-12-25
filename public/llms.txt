@@ -219,5 +219,6 @@ mux.Handle("GET /docs", spec.ScalarHandler("/openapi.json")) // Scalar UI
 - [Migrating to v1](https://kori.douglasmaia.dev.br/guides/migrating-to-v1/): what changed since v0.7
 - [OpenAPI schemas](https://kori.douglasmaia.dev.br/openapi/schemas/) · [Security](https://kori.douglasmaia.dev.br/openapi/security/) · [Envelopes](https://kori.douglasmaia.dev.br/openapi/envelopes/)
 - [Comparison with Gin, Echo, Fiber, Huma](https://kori.douglasmaia.dev.br/introduction/comparison/)
+- [Compatibility](https://kori.douglasmaia.dev.br/introduction/compatibility/): what can change within v1, supported Go versions
 - [Release notes](https://kori.douglasmaia.dev.br/release-notes/): what changed in each version of `kori` and `kori/openapi`
 - [Source and examples](https://github.com/douglasmai4/kori)

@@ -83,6 +83,7 @@ export default defineConfig({
           'introduction/why-kori',
           'introduction/philosophy',
           'introduction/comparison',
+          'introduction/compatibility',
         ]),
         group('Getting Started', 'Começando', [
           'getting-started/installation',
