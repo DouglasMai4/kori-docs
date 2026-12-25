@@ -117,7 +117,7 @@ func Raw(body any) any
 
 `Responses` and `Security` are options for [`kori.With`](/reference/kori#with): they set default responses and security for every documented route on a router. `SetDefaultResponses` applies to the whole spec. Precedence is spec < router < `RouteConfig`; `RouteConfig.Security` and `NoSecurity` override router security.
 
-`SetSuccessEnvelope` wraps every 2xx body in a template that uses `Data` as the payload placeholder. `SetErrorEnvelope` documents 4xx/5xx responses declared with a `nil` body. `Raw` opts one response out of the envelope.
+`SetSuccessEnvelope` wraps every 2xx body in a template that uses `Data` as the payload placeholder. `SetErrorEnvelope` documents 4xx/5xx responses declared with a `nil` body. `Raw` opts one response out of the envelopes, and `Raw(nil)` documents a response without a body.
 
 ```go
 spec.SetSuccessEnvelope(SuccessResponse[openapi.Data]{})

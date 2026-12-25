@@ -17,11 +17,19 @@ kori.GET(mux, "/events", func(w http.ResponseWriter, r *http.Request) error {
         return err
     }
 
-    return stream.SendData("hello")
+    stream.SendData("hello")
+    return nil
 })
 ```
 
-Se nem o `http.ResponseWriter` nem algum writer que ele envolve consegue fazer flush, o streaming é impossível e `NewSSEWriter` retorna `kori.ErrStreamingNotSupported`. Ao retorná-lo, o [tratador de erros](/pt-br/getting-started/error-handling) do Kori o transforma em uma resposta.
+Se nem o `http.ResponseWriter` nem algum writer que ele envolve consegue fazer flush, o streaming é impossível e `NewSSEWriter` retorna `kori.ErrStreamingNotSupported`. Ao retorná-lo, o [tratador de erros](/pt-br/getting-started/error-handling) do Kori o transforma em uma resposta. Esse é o único erro dele: se o cliente já saiu, é o primeiro envio que retorna o erro de escrita.
+
+O stream é enviado com `Cache-Control: no-cache`. Para enviar outro valor, defina o header antes de chamar `NewSSEWriter`:
+
+```go
+w.Header().Set("Cache-Control", "no-cache, no-transform")
+stream, err := kori.NewSSEWriter(w)
+```
 
 ## Enviando eventos
 

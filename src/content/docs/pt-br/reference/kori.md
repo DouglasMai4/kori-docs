@@ -375,7 +375,7 @@ kori.HandleError(w, r, kori.Unauthorized("missing token"))
 func NewSSEWriter(w http.ResponseWriter) (*SSEWriter, error)
 ```
 
-Define os headers SSE, faz flush e retorna um writer. Retorna `ErrStreamingNotSupported` quando nem `w` nem algum writer que ele envolve (via `Unwrap`) consegue fazer flush.
+Define os headers SSE, faz flush e retorna um writer. Retorna `ErrStreamingNotSupported` quando nem `w` nem algum writer que ele envolve (via `Unwrap`) consegue fazer flush, e nenhum outro erro. Um `Cache-Control` já definido é mantido.
 
 ### Métodos do SSEWriter
 

@@ -42,6 +42,7 @@ See [Checking in Tests](/openapi/testing) for what it compares and what it canno
 ## Fixes
 
 - A route with `NoSecurity` is documented as public when there is global security.
+- `Raw(nil)` documents a `4xx` or `5xx` without a body, instead of adding the [error envelope](/openapi/envelopes#opting-out).
 - Chi regular expressions and `/*` no longer leak into the documented [paths](/openapi/routes#paths).
 
 ## Upgrading

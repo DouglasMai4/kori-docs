@@ -41,7 +41,7 @@ Os dois routers também reconhecem caminhos de formas diferentes. Confira estes 
 - **Expressões regulares e segmentos parciais**, como `/{id:[0-9]+}` e `/{id}.json`, não existem no `http.ServeMux`. Valide com `BindPath` ou continue no Chi.
 - **Uma barra no final** corresponde a tudo abaixo dela: `/users/` também responde a `/users/42`.
 - **`HEAD`** é respondido pelas rotas `GET`. O Chi retorna `405`.
-- **Padrões sobrepostos** em que nenhum é mais específico, como `/users/{id}` e `/{kind}/me`, causam um panic na inicialização.
+- **Padrões sobrepostos** do mesmo método causam um panic na inicialização quando nenhum é mais específico. `GET /x/logos/{id}` e `GET /x/{id}/members` funcionam no Chi, mas os dois casam com `/x/logos/members`, então o `http.ServeMux` recusa o par. Mude um deles, por exemplo para `GET /logos/{id}`, ou continue no Chi.
 
 ## Grupos e middleware
 
@@ -76,7 +76,7 @@ Se você precisa de uma regra que o Kori não tem, continue com o go-playground/
 - **`BindMultipart`** preenche campos de arquivo em structs embutidas, que antes eram ignorados.
 - **`kori.JSON`** codifica o valor antes de escrever. Se isso falhar, o cliente recebe um `500` em vez de um `200` com corpo quebrado.
 - **`SSEWriter.Send`** retorna `kori.ErrInvalidSSEEvent` se `ID` ou `Event` tiver uma quebra de linha.
-- **`NewSSEWriter`** não envia mais o header `Connection`, proibido no HTTP/2.
+- **`NewSSEWriter`** não envia mais o header `Connection`, proibido no HTTP/2. Ele mantém um `Cache-Control` definido antes da chamada, e seu único erro é `kori.ErrStreamingNotSupported`: se o cliente já saiu, o primeiro `Send` ou `Ping` retorna o erro.
 
 ## OpenAPI
 
@@ -86,5 +86,6 @@ Compare a especificação antes e depois da atualização e gere de novo os clie
 - **`int`** é documentado como `int64`, e maps documentam o tipo dos seus valores.
 - **`[]byte` e tipos com `MarshalText`** são documentados como strings, como são enviados. Tipos com `MarshalJSON` e sem campos exportados aceitam qualquer valor.
 - **Tipos com o mesmo nome** em pacotes diferentes ganham schemas separados, como `User` e `admin_User`. Antes, o primeiro era usado para os dois.
+- **`openapi.Raw(nil)`** documenta uma resposta sem corpo. Antes, um `4xx` ou `5xx` ainda recebia o envelope de erro.
 - **Rotas com `NoSecurity`** são documentadas como públicas quando há segurança global.
 - **Expressões regulares do Chi e `/*`** não aparecem mais nos caminhos.

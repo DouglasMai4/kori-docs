@@ -112,6 +112,8 @@ Envolva um corpo em `kopenapi.Raw` para respostas que não usam o envelope, como
 Responses: map[int]any{200: kopenapi.Raw(HealthStatus{})}
 ```
 
+`kopenapi.Raw(nil)` documenta uma resposta sem corpo, como um `404` que não passa pelo seu tratador de erros. Um `nil` sozinho receberia o envelope de erro.
+
 ## Com padrões de grupo
 
 O envelope de erro combina bem com [respostas compartilhadas](/pt-br/openapi/routes#respostas-compartilhadas). Um corpo `nil` basta, já que o envelope o preenche:

@@ -112,6 +112,8 @@ Wrap a body in `kopenapi.Raw` for responses that do not use the envelope, such a
 Responses: map[int]any{200: kopenapi.Raw(HealthStatus{})}
 ```
 
+`kopenapi.Raw(nil)` documents a response without a body, such as a `404` that skips your error handler. A plain `nil` would get the error envelope.
+
 ## With group defaults
 
 The error envelope pairs well with [shared responses](/openapi/routes#shared-responses). A `nil` body is enough, since the envelope fills it in:

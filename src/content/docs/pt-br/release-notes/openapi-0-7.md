@@ -42,6 +42,7 @@ Veja em [Conferindo nos Testes](/pt-br/openapi/testing) o que ele compara e o qu
 ## Correções
 
 - Uma rota com `NoSecurity` é documentada como pública quando há segurança global.
+- `Raw(nil)` documenta um `4xx` ou `5xx` sem corpo, em vez de adicionar o [envelope de erro](/pt-br/openapi/envelopes#ficando-de-fora).
 - Expressões regulares do Chi e `/*` não vazam mais para os [caminhos](/pt-br/openapi/routes#caminhos) documentados.
 
 ## Atualizando

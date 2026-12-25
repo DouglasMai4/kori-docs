@@ -49,7 +49,7 @@ kori.POST(api, "/avatar", uploadAvatar, kori.MaxBodyBytes(20<<20)) // 20 MB here
 - A number that does not fit its field returns `400`. Before, `?n=300` in an `int8` reached the handler as `44`.
 - `BindMultipart` fills file fields of embedded structs.
 - `kori.JSON` returns a `500` when the value cannot be encoded, instead of a `200` with a broken body.
-- `NewSSEWriter` works behind middlewares that wrap the response writer, and an event `ID` or name with a line break is rejected.
+- `NewSSEWriter` works behind middlewares that wrap the response writer, and an event `ID` or name with a line break is rejected. It keeps the `Cache-Control` you set, and a client that leaves early no longer reaches the error handler.
 
 ## Upgrading
 

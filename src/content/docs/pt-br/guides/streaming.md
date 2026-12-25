@@ -34,7 +34,8 @@ func jobProgress(w http.ResponseWriter, r *http.Request) error {
             }
         case p, ok := <-updates:
             if !ok {
-                return stream.Send(kori.SSEEvent{Event: "done", Data: "{}"})
+                stream.Send(kori.SSEEvent{Event: "done", Data: "{}"})
+                return nil
             }
             if err := stream.SendJSON(p); err != nil {
                 return nil
@@ -75,7 +76,8 @@ func chat(w http.ResponseWriter, r *http.Request) error {
         }
     }
 
-    return stream.Send(kori.SSEEvent{Event: "end", Data: "{}"})
+    stream.Send(kori.SSEEvent{Event: "end", Data: "{}"})
+    return nil
 }
 ```
 

@@ -41,7 +41,7 @@ The two routers also match differently. Check these before you switch:
 - **Regular expressions and partial segments**, such as `/{id:[0-9]+}` and `/{id}.json`, do not exist in `http.ServeMux`. Validate with `BindPath`, or stay on Chi.
 - **A trailing slash** matches everything under it: `/users/` also answers `/users/42`.
 - **`HEAD`** is answered by `GET` routes. Chi returns `405`.
-- **Overlapping patterns** where neither is more specific, such as `/users/{id}` and `/{kind}/me`, panic at startup.
+- **Overlapping patterns** for the same method panic at startup when neither is more specific. `GET /x/logos/{id}` and `GET /x/{id}/members` work on Chi, but both match `/x/logos/members`, so `http.ServeMux` refuses the pair. Move one of them, for example to `GET /logos/{id}`, or stay on Chi.
 
 ## Groups and middleware
 
@@ -76,7 +76,7 @@ If you need a rule Kori does not have, keep go-playground/validator with [`kori.
 - **`BindMultipart`** fills file fields of embedded structs, which it used to ignore.
 - **`kori.JSON`** encodes the value before writing. If that fails, the client gets a `500` instead of a `200` with a broken body.
 - **`SSEWriter.Send`** returns `kori.ErrInvalidSSEEvent` if `ID` or `Event` has a line break.
-- **`NewSSEWriter`** no longer sends the `Connection` header, which HTTP/2 forbids.
+- **`NewSSEWriter`** no longer sends the `Connection` header, which HTTP/2 forbids. It keeps a `Cache-Control` you set before calling it, and its only error is `kori.ErrStreamingNotSupported`: if the client is already gone, the first `Send` or `Ping` returns the error.
 
 ## OpenAPI
 
@@ -86,5 +86,6 @@ Compare the spec before and after the upgrade, and regenerate clients built from
 - **`int`** is documented as `int64`, and maps document the type of their values.
 - **`[]byte` and types with `MarshalText`** are documented as strings, as they are sent. Types with `MarshalJSON` and no exported fields accept any value.
 - **Types with the same name** in different packages get separate schemas, such as `User` and `admin_User`. Before, the first one was used for both.
+- **`openapi.Raw(nil)`** documents a response without a body. Before, a `4xx` or `5xx` still got the error envelope.
 - **`NoSecurity`** routes are documented as public when there is global security.
 - **Chi regular expressions and `/*`** no longer appear in the paths.
