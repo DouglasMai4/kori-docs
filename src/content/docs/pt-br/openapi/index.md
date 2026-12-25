@@ -12,7 +12,7 @@ Como é construído inteiramente sobre a API pública de `Option`, o módulo viv
 go get github.com/douglasmai4/kori/openapi
 ```
 
-Requer `github.com/douglasmai4/kori` v1 e Go 1.26+.
+Requer `github.com/douglasmai4/kori` v1 e Go 1.26+. O módulo ainda está na v0: veja [o que pode mudar entre versões](/pt-br/introduction/compatibility#o-módulo-openapi).
 
 ## Início rápido
 

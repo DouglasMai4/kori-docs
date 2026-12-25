@@ -12,7 +12,7 @@ Because it is built entirely on the public `Option` API, the module lives in its
 go get github.com/douglasmai4/kori/openapi
 ```
 
-It requires `github.com/douglasmai4/kori` v1 and Go 1.26+.
+It requires `github.com/douglasmai4/kori` v1 and Go 1.26+. The module is still on v0: see [what can change between versions](/introduction/compatibility#the-openapi-module).
 
 ## Quick start
 

@@ -4,7 +4,7 @@ title: Instalação
 
 ## Requisitos
 
-- Go 1.26 ou superior
+- Go 1.26 ou superior. Veja [quais versões do Go são suportadas](/pt-br/introduction/compatibility#versões-do-go).
 
 ## Instalar
 
