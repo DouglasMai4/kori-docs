@@ -5,6 +5,7 @@ release:
   module: kori
   versions:
     - version: 1.0.0
+      date: 2026-12-25
       summary: Rotas no http.ServeMux, validador embutido, nenhuma dependência, e erros e limites por router.
 ---
 

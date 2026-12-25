@@ -5,6 +5,7 @@ release:
   module: openapi
   versions:
     - version: 0.7.0
+      date: 2026-12-25
       summary: Support for Kori v1, tests that check the documentation, form and file upload bodies.
 ---
 
