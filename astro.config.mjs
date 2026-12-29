@@ -127,6 +127,7 @@ export default defineConfig({
           {
             label: 'Kori',
             items: [
+              'release-notes/kori-1-1',
               'release-notes/kori-1-0',
               'release-notes/kori-0-7',
               'release-notes/kori-0-6',
@@ -140,6 +141,7 @@ export default defineConfig({
           {
             label: 'OpenAPI',
             items: [
+              'release-notes/openapi-0-8',
               'release-notes/openapi-0-7',
               'release-notes/openapi-0-6',
               'release-notes/openapi-0-5',

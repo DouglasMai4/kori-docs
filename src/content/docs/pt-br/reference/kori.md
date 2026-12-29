@@ -255,13 +255,14 @@ Substitui o validador embutido em toda função `Bind*`. `fn` recebe o destino d
 ```go
 type ValidationDetail struct {
     Field   string `json:"field"`
+    Pointer string `json:"pointer,omitempty"`
     Tag     string `json:"tag"`
     Param   string `json:"param,omitempty"`
     Message string `json:"message"`
 }
 ```
 
-Uma regra que falhou. `Field` usa o nome da tag (`json`, `query`, `path`, `header` ou `form`), não o nome do campo Go, então corresponde ao que o cliente enviou.
+Uma regra que falhou. `Field` usa o nome da tag (`json`, `query`, `path`, `header` ou `form`), não o nome do campo Go, então corresponde ao que o cliente enviou. `Pointer` [o localiza em um corpo JSON](/pt-br/core-concepts/validation#localizando-campos-aninhados), como `/items/1/quantity`.
 
 ## Respostas
 

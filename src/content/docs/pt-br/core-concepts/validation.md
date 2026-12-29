@@ -101,11 +101,13 @@ Quando a validação falha, o Kori retorna `422 Unprocessable Entity` com um cor
   "details": [
     {
       "field": "email",
+      "pointer": "/email",
       "tag": "email",
       "message": "email must be a valid email address"
     },
     {
       "field": "name",
+      "pointer": "/name",
       "tag": "min",
       "param": "2",
       "message": "name must be at least 2"
@@ -119,6 +121,7 @@ Cada entrada corresponde a um `ValidationDetail`:
 ```go
 type ValidationDetail struct {
     Field   string `json:"field"`
+    Pointer string `json:"pointer,omitempty"`
     Tag     string `json:"tag"`
     Param   string `json:"param,omitempty"`
     Message string `json:"message"`
@@ -136,6 +139,17 @@ type Query struct {
 ```
 
 Uma falha de validação em `PageSize` reporta `"field": "page_size"`, não `"field": "PageSize"`. As tags são verificadas nesta ordem: `json`, `query`, `path`, `header`, `form`.
+
+## Localizando campos aninhados
+
+`field` é só o nome do campo. Em corpos JSON, `pointer` diz onde ele está, como um [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) (RFC 6901). Ele diferencia os itens de uma lista e campos com o mesmo nome:
+
+```json
+{ "field": "quantity", "pointer": "/items/1/quantity", "tag": "min", "param": "1", "message": "quantity must be at least 1" }
+{ "field": "city", "pointer": "/shipping/city", "tag": "required", "message": "city is required" }
+```
+
+Só o `BindJSON` o preenche. Campos que não fazem parte do JSON, com `json:"-"`, e erros de um validador definido com `kori.SetValidator` não têm pointer, a menos que você o preencha.
 
 ## Validação durante o binding
 

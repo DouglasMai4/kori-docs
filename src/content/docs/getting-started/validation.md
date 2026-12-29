@@ -72,11 +72,13 @@ When validation fails, Kori returns an `*HTTPError` with status `422 Unprocessab
   "details": [
     {
       "field": "email",
+      "pointer": "/email",
       "tag": "email",
       "message": "email must be a valid email address"
     },
     {
       "field": "name",
+      "pointer": "/name",
       "tag": "min",
       "param": "2",
       "message": "name must be at least 2"
@@ -90,11 +92,14 @@ Each detail entry is a `kori.ValidationDetail`:
 ```go
 type ValidationDetail struct {
     Field   string `json:"field"`
+    Pointer string `json:"pointer,omitempty"`
     Tag     string `json:"tag"`
     Param   string `json:"param,omitempty"`
     Message string `json:"message"`
 }
 ```
+
+`pointer` locates the field in a JSON body, [including nested fields](/core-concepts/validation#locating-nested-fields).
 
 ## Optional fields
 

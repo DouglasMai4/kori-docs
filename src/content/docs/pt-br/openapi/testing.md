@@ -43,7 +43,7 @@ Também funciona com um servidor real: `httptest.NewServer(openapitest.Check(t, 
 | --- | --- |
 | `Params` | Nomes, tipos e limites das structs passadas para `Bind`, `BindPath`, `BindQuery` e `BindHeader` |
 | `Body` | Campos, tipos e limites da struct passada para `BindJSON`, `BindForm` ou `BindMultipart` |
-| `Responses` | O status, e os campos e tipos do JSON enviado, incluindo erros e [envelopes](/pt-br/openapi/envelopes) |
+| `Responses` | O status, o tipo de conteúdo, e os campos e tipos do JSON enviado, incluindo erros e [envelopes](/pt-br/openapi/envelopes) |
 
 Os tipos Go podem ter nomes diferentes, desde que descrevam a mesma coisa. As respostas são comparadas como foram enviadas, então `kori.RawJSON` e escritas diretas em `w` também contam.
 

@@ -72,11 +72,13 @@ Quando a validação falha, o Kori retorna um `*HTTPError` com status `422 Unpro
   "details": [
     {
       "field": "email",
+      "pointer": "/email",
       "tag": "email",
       "message": "email must be a valid email address"
     },
     {
       "field": "name",
+      "pointer": "/name",
       "tag": "min",
       "param": "2",
       "message": "name must be at least 2"
@@ -90,11 +92,14 @@ Cada entrada de detalhe é um `kori.ValidationDetail`:
 ```go
 type ValidationDetail struct {
     Field   string `json:"field"`
+    Pointer string `json:"pointer,omitempty"`
     Tag     string `json:"tag"`
     Param   string `json:"param,omitempty"`
     Message string `json:"message"`
 }
 ```
+
+`pointer` localiza o campo em um corpo JSON, [inclusive campos aninhados](/pt-br/core-concepts/validation#localizando-campos-aninhados).
 
 ## Campos opcionais
 
