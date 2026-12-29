@@ -5,6 +5,7 @@ release:
   module: kori
   versions:
     - version: 1.1.0
+      date: 2026-12-29
       summary: Validation errors locate nested fields with a JSON Pointer.
 ---
 
