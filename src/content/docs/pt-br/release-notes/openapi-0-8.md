@@ -5,6 +5,7 @@ release:
   module: openapi
   versions:
     - version: 0.8.0
+      date: 2026-12-29
       summary: Tipos de conteúdo diferentes de application/json nas respostas.
 ---
 
