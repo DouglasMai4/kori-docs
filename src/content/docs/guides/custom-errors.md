@@ -11,7 +11,7 @@ Out of the box, `*HTTPError` values are written as JSON with their status, and a
 
 ```json
 { "message": "user not found" }
-{ "message": "validation failed", "details": [{ "field": "email", "tag": "email", "message": "email must be a valid email address" }] }
+{ "message": "validation failed", "details": [{ "field": "email", "pointer": "/email", "tag": "email", "message": "email must be a valid email address" }] }
 { "message": "internal server error" }
 ```
 
@@ -88,6 +88,8 @@ kori.SetErrorHandler(func(w http.ResponseWriter, r *http.Request, err error) {
     })
 })
 ```
+
+Each validation error in `errors` has a [`pointer`](/core-concepts/validation#locating-nested-fields) to the field in the JSON body. To document these responses, see [Other content types](/openapi/envelopes#other-content-types).
 
 ## One format per router
 

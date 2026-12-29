@@ -101,11 +101,13 @@ When validation fails, Kori returns a `422 Unprocessable Entity` with a structur
   "details": [
     {
       "field": "email",
+      "pointer": "/email",
       "tag": "email",
       "message": "email must be a valid email address"
     },
     {
       "field": "name",
+      "pointer": "/name",
       "tag": "min",
       "param": "2",
       "message": "name must be at least 2"
@@ -119,6 +121,7 @@ Each entry corresponds to a `ValidationDetail`:
 ```go
 type ValidationDetail struct {
     Field   string `json:"field"`
+    Pointer string `json:"pointer,omitempty"`
     Tag     string `json:"tag"`
     Param   string `json:"param,omitempty"`
     Message string `json:"message"`
@@ -136,6 +139,17 @@ type Query struct {
 ```
 
 A validation failure on `PageSize` reports `"field": "page_size"`, not `"field": "PageSize"`. Tags are checked in this order: `json`, `query`, `path`, `header`, `form`.
+
+## Locating nested fields
+
+`field` is the name of the field alone. For JSON bodies, `pointer` says where it is, as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) (RFC 6901). It tells apart the items of a list and fields with the same name:
+
+```json
+{ "field": "quantity", "pointer": "/items/1/quantity", "tag": "min", "param": "1", "message": "quantity must be at least 1" }
+{ "field": "city", "pointer": "/shipping/city", "tag": "required", "message": "city is required" }
+```
+
+Only `BindJSON` sets it. Fields that are not part of the JSON, with `json:"-"`, and errors of a validator set with `kori.SetValidator` have no pointer unless you fill it in.
 
 ## Validation during binding
 

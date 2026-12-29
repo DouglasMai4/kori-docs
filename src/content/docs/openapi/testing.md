@@ -43,7 +43,7 @@ It also works with a real server: `httptest.NewServer(openapitest.Check(t, spec,
 | --- | --- |
 | `Params` | Names, types and limits of the structs passed to `Bind`, `BindPath`, `BindQuery` and `BindHeader` |
 | `Body` | Fields, types and limits of the struct passed to `BindJSON`, `BindForm` or `BindMultipart` |
-| `Responses` | The status, and the fields and types of the JSON sent, including errors and [envelopes](/openapi/envelopes) |
+| `Responses` | The status, the content type, and the fields and types of the JSON sent, including errors and [envelopes](/openapi/envelopes) |
 
 The Go types may have different names, as long as they describe the same thing. Responses are compared as sent, so `kori.RawJSON` and direct writes to `w` count too.
 

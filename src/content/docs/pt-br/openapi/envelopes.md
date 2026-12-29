@@ -114,6 +114,26 @@ Responses: map[int]any{200: kopenapi.Raw(HealthStatus{})}
 
 `kopenapi.Raw(nil)` documenta uma resposta sem corpo, como um `404` que não passa pelo seu tratador de erros. Um `nil` sozinho receberia o envelope de erro.
 
+## Outros tipos de conteúdo
+
+Os corpos são documentados como `application/json`. Envolva-os em `kopenapi.ContentType` quando a API envia outra coisa, como erros em `application/problem+json`:
+
+```go
+spec.SetErrorEnvelope(kopenapi.ContentType("application/problem+json", Problem{}))
+```
+
+Também funciona em respostas compartilhadas e em uma única rota, onde tem prioridade sobre o tipo do envelope:
+
+```go
+Responses: map[int]any{
+    200: kopenapi.ContentType("text/csv", ""),
+    206: kopenapi.ContentType("application/pdf", nil), // sem schema
+    409: kopenapi.ContentType("application/problem+json", ConflictProblem{}),
+}
+```
+
+Os envelopes valem só para tipos JSON, inclusive os que terminam em `+json`. Um corpo explícito em uma rota não herda o tipo do envelope de erro, então envolva-o também, como o `409` acima.
+
 ## Com padrões de grupo
 
 O envelope de erro combina bem com [respostas compartilhadas](/pt-br/openapi/routes#respostas-compartilhadas). Um corpo `nil` basta, já que o envelope o preenche:

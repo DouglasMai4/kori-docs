@@ -255,13 +255,14 @@ Replaces the built-in validator in every `Bind*` function. `fn` receives the bin
 ```go
 type ValidationDetail struct {
     Field   string `json:"field"`
+    Pointer string `json:"pointer,omitempty"`
     Tag     string `json:"tag"`
     Param   string `json:"param,omitempty"`
     Message string `json:"message"`
 }
 ```
 
-One failed rule. `Field` uses the struct tag name (`json`, `query`, `path`, `header` or `form`), not the Go field name, so it matches what the client sent.
+One failed rule. `Field` uses the struct tag name (`json`, `query`, `path`, `header` or `form`), not the Go field name, so it matches what the client sent. `Pointer` [locates it in a JSON body](/core-concepts/validation#locating-nested-fields), such as `/items/1/quantity`.
 
 ## Responses
 

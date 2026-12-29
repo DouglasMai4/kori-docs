@@ -113,11 +113,12 @@ func (s *Spec) SetErrorEnvelope(body any)
 
 type Data struct{}
 func Raw(body any) any
+func ContentType(mediaType string, body any) any
 ```
 
 `Responses` e `Security` são options para [`kori.With`](/pt-br/reference/kori#with): definem respostas e segurança padrão para toda rota documentada de um router. `SetDefaultResponses` vale para a especificação inteira. A prioridade é especificação < router < `RouteConfig`; `RouteConfig.Security` e `NoSecurity` sobrescrevem a segurança do router.
 
-`SetSuccessEnvelope` envolve todo corpo 2xx em um template que usa `Data` como placeholder do conteúdo. `SetErrorEnvelope` documenta respostas 4xx/5xx declaradas com corpo `nil`. `Raw` deixa uma resposta fora dos envelopes, e `Raw(nil)` documenta uma resposta sem corpo.
+`SetSuccessEnvelope` envolve todo corpo 2xx em um template que usa `Data` como placeholder do conteúdo. `SetErrorEnvelope` documenta respostas 4xx/5xx declaradas com corpo `nil`. `Raw` deixa uma resposta fora dos envelopes, e `Raw(nil)` documenta uma resposta sem corpo. `ContentType` documenta um corpo, ou um envelope, em um [tipo de conteúdo diferente de `application/json`](/pt-br/openapi/envelopes#outros-tipos-de-conteúdo).
 
 ```go
 spec.SetSuccessEnvelope(SuccessResponse[openapi.Data]{})
