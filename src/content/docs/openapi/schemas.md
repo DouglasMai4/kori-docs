@@ -23,7 +23,19 @@ The same tags you write for binding and validation drive the schema you don't an
 | `json` | Property name in the schema. `json:"-"` omits the field. |
 | `validate` | Enriches the schema with constraints and `format` (see below). |
 | `doc` | Sets the property `description`. |
-| `example` | Sets the property `example`, parsed to a number or bool when the field type is numeric or boolean. |
+| `example` | Sets the property `example`, converted to the type of the field (see below). |
+
+### Examples of lists and maps
+
+Separate the values of a list with commas. Use JSON when a value has a comma, and for maps and lists of structs:
+
+```go
+type Me struct {
+    Roles   []string       `json:"roles"   example:"student,teacher"`
+    Streets []string       `json:"streets" example:"[\"Main St, 10\"]"`
+    Limits  map[string]int `json:"limits"  example:"{\"uploads\":10}"`
+}
+```
 
 ## Validation → schema mapping
 
