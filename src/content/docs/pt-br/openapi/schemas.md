@@ -23,7 +23,19 @@ As mesmas tags que você escreve para binding e validação orientam o schema vo
 | `json` | Nome da propriedade no schema. `json:"-"` omite o campo. |
 | `validate` | Enriquece o schema com restrições e `format` (veja abaixo). |
 | `doc` | Define a `description` da propriedade. |
-| `example` | Define o `example` da propriedade, convertido para número ou bool quando o tipo do campo é numérico ou booleano. |
+| `example` | Define o `example` da propriedade, convertido para o tipo do campo (veja abaixo). |
+
+### Exemplos de listas e mapas
+
+Separe os valores de uma lista com vírgulas. Use JSON quando um valor tiver vírgula, e em mapas e listas de structs:
+
+```go
+type Me struct {
+    Roles   []string       `json:"roles"   example:"student,teacher"`
+    Streets []string       `json:"streets" example:"[\"Main St, 10\"]"`
+    Limits  map[string]int `json:"limits"  example:"{\"uploads\":10}"`
+}
+```
 
 ## Validação → schema
 
