@@ -8,6 +8,7 @@ release:
       date: 2026-12-29
       summary: Tipos de conteúdo diferentes de application/json nas respostas.
     - version: 0.8.1
+      date: 2026-12-30
       summary: Exemplos de listas e mapas seguem o schema.
 ---
 

@@ -8,6 +8,7 @@ release:
       date: 2026-12-29
       summary: Content types other than application/json in responses.
     - version: 0.8.1
+      date: 2026-12-30
       summary: Examples of lists and maps match their schema.
 ---
 
